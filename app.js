@@ -5,8 +5,6 @@
   var D = window.MeowdokuDetector;
 
   var MAX_WORK = 1000;
-  var MIN_SIZE = 4;
-  var MAX_SIZE = 12;
   var CANVAS_FONT = 'system-ui, -apple-system, "Segoe UI", "PingFang SC", sans-serif';
 
   var NEW_REGION_COLORS = [
@@ -39,7 +37,7 @@
     originalWrap: document.getElementById('originalWrap'),
     originalCanvas: document.getElementById('originalCanvas'),
     downloadBtn: document.getElementById('downloadBtn'),
-    sizeSelect: document.getElementById('sizeSelect'),
+    sizeInput: document.getElementById('sizeInput'),
     redetectBtn: document.getElementById('redetectBtn'),
     cropBtn: document.getElementById('cropBtn'),
     toolHint: document.getElementById('toolHint'),
@@ -50,6 +48,7 @@
     resetEditsBtn: document.getElementById('resetEditsBtn'),
     result: document.getElementById('result'),
     resultStatus: document.getElementById('resultStatus'),
+    copyBtn: document.getElementById('copyBtn'),
     coordList: document.getElementById('coordList')
   };
 
@@ -70,6 +69,7 @@
     reliable: false,
     detectWarnings: [],
     errorMessage: '',
+    busy: '',
     autoSnapshot: null,
     tool: 'paint',
     cropDrag: null,
@@ -77,6 +77,8 @@
     paintStroke: null,
     origView: { cssW: 0, cssH: 0 }
   };
+
+  var busySeq = 0;
 
   // ---------- small helpers ----------
 
@@ -142,14 +144,28 @@
   // ---------- setup ----------
 
   function init() {
-    for (var n = MIN_SIZE; n <= MAX_SIZE; n++) {
-      var opt = document.createElement('option');
-      opt.value = String(n);
-      opt.textContent = n + ' × ' + n;
-      els.sizeSelect.appendChild(opt);
-    }
     bindEvents();
     renderAll();
+  }
+
+  /**
+   * Show a busy notice, let the browser paint it, then run heavy work.
+   * A token prevents stale detection results from overwriting newer ones.
+   */
+  function runBusy(label, work) {
+    var seq = ++busySeq;
+    state.busy = label || '处理中…';
+    renderAll();
+    setTimeout(function () {
+      if (seq !== busySeq) return;
+      try {
+        work();
+      } catch (err) {
+        state.errorMessage = '处理出错：' + (err && err.message ? err.message : err);
+      }
+      state.busy = '';
+      renderAll();
+    }, 30);
   }
 
   function resetBoardState() {
@@ -262,20 +278,23 @@
     resetBoardState();
     els.uploadSection.hidden = true;
     els.workspace.hidden = false;
+    els.sizeInput.value = '';
 
-    var res = null;
-    try {
-      res = D.detect(state.work);
-    } catch (err) {
-      res = { ok: false, error: '识别过程出错：' + (err && err.message ? err.message : err) };
-    }
-    if (res && res.ok) {
-      applyDetection(res);
-    } else {
-      state.errorMessage = ((res && res.error) || '未能在截图中找到棋盘') + '。请点击「框选棋盘范围」，在原图上拖拽框出完整棋盘。';
-      setTool('crop');
-    }
-    renderAll();
+    var work = state.work;
+    runBusy('正在识别棋盘…', function () {
+      var res = null;
+      try {
+        res = D.detect(work);
+      } catch (err) {
+        res = { ok: false, error: '识别过程出错：' + (err && err.message ? err.message : err) };
+      }
+      if (res && res.ok) {
+        applyDetection(res);
+      } else {
+        state.errorMessage = ((res && res.error) || '未能在截图中找到棋盘') + '。请点击「框选棋盘范围」，在原图上拖拽框出完整棋盘。';
+        setTool('crop');
+      }
+    });
   }
 
   // ---------- detection results ----------
@@ -308,26 +327,44 @@
       reliable: state.reliable,
       detectWarnings: state.detectWarnings.slice()
     };
-    els.sizeSelect.value = String(res.n);
     setTool('paint');
   }
 
   function resample() {
     if (!state.work || !state.rectWork) return;
-    var val = els.sizeSelect.value;
-    var options = val === 'auto' ? {} : { n: Number(val) };
-    var res = null;
-    try {
-      res = D.analyze(state.work, state.rectWork, options);
-    } catch (err) {
-      res = { ok: false, error: '识别过程出错：' + (err && err.message ? err.message : err) };
+    if (state.busy) return;
+    var raw = (els.sizeInput.value || '').trim();
+    var options = {};
+    if (raw !== '') {
+      var n = Number(raw);
+      if (!Number.isInteger(n) || n < 2) {
+        state.errorMessage = '棋盘边长请输入大于等于 2 的整数；留空则自动识别。';
+        renderAll();
+        return;
+      }
+      var maxN = Math.max(2, Math.floor(Math.min(state.rectWork.w, state.rectWork.h) / 4));
+      if (n > maxN) {
+        state.errorMessage = '棋盘边长 ' + n + ' 超过这张截图能分辨的范围（最多约 ' + maxN + ' 列）。';
+        renderAll();
+        return;
+      }
+      options.n = n;
     }
-    if (res && res.ok) {
-      applyDetection(res);
-    } else {
-      state.errorMessage = (res && res.error) || '重新采样失败';
-    }
-    renderAll();
+    var work = state.work;
+    var rect = state.rectWork;
+    runBusy('正在重新采样…', function () {
+      var res = null;
+      try {
+        res = D.analyze(work, rect, options);
+      } catch (err) {
+        res = { ok: false, error: '识别过程出错：' + (err && err.message ? err.message : err) };
+      }
+      if (res && res.ok) {
+        applyDetection(res);
+      } else {
+        state.errorMessage = (res && res.error) || '重新采样失败';
+      }
+    });
   }
 
   // ---------- rendering ----------
@@ -343,13 +380,16 @@
 
   function updateButtons() {
     var hasRect = !!(state.work && state.rectWork);
-    els.sizeSelect.disabled = !hasRect;
-    els.redetectBtn.disabled = !hasRect;
-    els.addRegionBtn.disabled = !state.board;
-    els.solveBtn.disabled = !state.board;
-    els.resetEditsBtn.disabled = !state.autoSnapshot;
-    els.cropBtn.disabled = !state.img;
+    var busy = !!state.busy;
+    els.sizeInput.disabled = !hasRect || busy;
+    els.redetectBtn.disabled = !hasRect || busy;
+    els.addRegionBtn.disabled = !state.board || busy;
+    els.solveBtn.disabled = !state.board || busy;
+    els.resetEditsBtn.disabled = !state.autoSnapshot || busy;
+    els.cropBtn.disabled = !state.img || busy;
     els.downloadBtn.disabled = !(state.solution && state.img);
+    els.changeImageBtn.disabled = busy;
+    els.palette.classList.toggle('is-busy', busy);
   }
 
   function renderOriginal() {
@@ -506,7 +546,7 @@
       ctx.font = '500 14px ' + CANVAS_FONT;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('等待棋盘识别…', css / 2, css / 2);
+      ctx.fillText(state.busy || '等待棋盘识别…', css / 2, css / 2);
       return;
     }
 
@@ -650,6 +690,13 @@
       els.confPill.className = 'pill';
     }
 
+    if (state.busy) {
+      els.notice.textContent = state.busy;
+      els.notice.className = 'notice info';
+      els.notice.hidden = false;
+      return;
+    }
+
     var msgs = [];
     var kind = 'warn';
     if (state.errorMessage) {
@@ -712,19 +759,47 @@
     renderAll();
   }
 
+  function hslToRgb(h, s, v) {
+    var i = Math.floor(h * 6);
+    var f = h * 6 - i;
+    var p = v * (1 - s);
+    var q = v * (1 - f * s);
+    var t = v * (1 - (1 - f) * s);
+    var r, g, b;
+    switch (i % 6) {
+      case 0: r = v; g = t; b = p; break;
+      case 1: r = q; g = v; b = p; break;
+      case 2: r = p; g = v; b = t; break;
+      case 3: r = p; g = q; b = v; break;
+      case 4: r = t; g = p; b = v; break;
+      default: r = v; g = p; b = q; break;
+    }
+    return [Math.round(r * 255), Math.round(g * 255), Math.round(b * 255)];
+  }
+
+  function farFromExisting(cand, minDist) {
+    for (var j = 0; j < state.regions.length; j++) {
+      if (colorDistance(cand, state.regions[j].color) < minDist) return false;
+    }
+    return true;
+  }
+
   function nextRegionColor() {
     for (var i = 0; i < NEW_REGION_COLORS.length; i++) {
-      var cand = NEW_REGION_COLORS[i];
-      var ok = true;
-      for (var j = 0; j < state.regions.length; j++) {
-        if (colorDistance(cand, state.regions[j].color) < 55) {
-          ok = false;
-          break;
-        }
-      }
-      if (ok) return cand.slice();
+      if (farFromExisting(NEW_REGION_COLORS[i], 55)) return NEW_REGION_COLORS[i].slice();
     }
-    return NEW_REGION_COLORS[state.regions.length % NEW_REGION_COLORS.length].slice();
+    // Unlimited palette: generate new hues with the golden angle.
+    var base = state.regions.length;
+    var fallback = null;
+    for (var attempt = 0; attempt < 40; attempt++) {
+      var hue = ((base + attempt) * 0.61803398875 + 0.11) % 1;
+      var sat = 0.5 + ((base + attempt) % 4) * 0.07;
+      var val = 0.86;
+      var cand = hslToRgb(hue, sat, val);
+      if (!fallback) fallback = cand;
+      if (farFromExisting(cand, 40)) return cand;
+    }
+    return fallback;
   }
 
   function addRegion() {
@@ -799,24 +874,26 @@
       renderOriginal();
       return;
     }
-    var res = null;
-    try {
-      res = D.detect(state.work, { rect: rect });
-    } catch (err) {
-      res = { ok: false, error: '识别过程出错：' + (err && err.message ? err.message : err) };
-    }
-    if (res && res.ok) {
-      applyDetection(res);
-    } else {
-      state.errorMessage = ((res && res.error) || '框选区域内未能识别出棋盘') + '。请重新框选，确保框内包含完整棋盘。';
-    }
-    renderAll();
+    var work = state.work;
+    runBusy('正在识别框选区域…', function () {
+      var res = null;
+      try {
+        res = D.detect(work, { rect: rect });
+      } catch (err) {
+        res = { ok: false, error: '识别过程出错：' + (err && err.message ? err.message : err) };
+      }
+      if (res && res.ok) {
+        applyDetection(res);
+      } else {
+        state.errorMessage = ((res && res.error) || '框选区域内未能识别出棋盘') + '。请重新框选，确保框内包含完整棋盘。';
+      }
+    });
   }
 
   // ---------- solving ----------
 
   function solveCurrent() {
-    if (!state.board) return;
+    if (!state.board || state.busy) return;
     var res;
     try {
       res = S.solve(state.board, { limit: 2 });
@@ -842,6 +919,7 @@
       els.resultStatus.textContent = '';
       els.resultStatus.className = 'result-status';
       els.coordList.innerHTML = '';
+      els.copyBtn.hidden = true;
       return;
     }
     els.result.hidden = false;
@@ -869,7 +947,10 @@
     els.resultStatus.className = 'result-status' + (tone ? ' ' + tone : '');
 
     els.coordList.innerHTML = '';
-    if (state.solution && (res.status === 'unique' || res.status === 'multiple' || res.status === 'timeout')) {
+    var hasCoords = !!(state.solution && (res.status === 'unique' || res.status === 'multiple' || res.status === 'timeout'));
+    els.copyBtn.hidden = !hasCoords;
+    els.copyBtn.textContent = '复制坐标';
+    if (hasCoords) {
       var label = document.createElement('span');
       label.className = 'hint';
       label.textContent = '猫的位置：';
@@ -882,6 +963,46 @@
         chip.textContent = '第 ' + (r + 1) + ' 行 · 第 ' + (c + 1) + ' 列';
         els.coordList.appendChild(chip);
       }
+    }
+  }
+
+  function fallbackCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand('copy');
+    } catch (e) {
+      /* ignore */
+    }
+    document.body.removeChild(ta);
+  }
+
+  function copyCoordinates() {
+    if (!state.solution || !state.n) return;
+    var parts = [];
+    for (var r = 0; r < state.n; r++) {
+      if (state.solution[r] === undefined) continue;
+      parts.push('第' + (r + 1) + '行第' + (state.solution[r] + 1) + '列');
+    }
+    var text = parts.join('、');
+    var done = function () {
+      els.copyBtn.textContent = '已复制';
+      setTimeout(function () {
+        els.copyBtn.textContent = '复制坐标';
+      }, 1500);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(function () {
+        fallbackCopy(text);
+        done();
+      });
+    } else {
+      fallbackCopy(text);
+      done();
     }
   }
 
@@ -902,7 +1023,6 @@
     state.detectWarnings = snap.detectWarnings.slice();
     state.solution = null;
     state.solveRes = null;
-    els.sizeSelect.value = String(snap.n);
     setTool('paint');
     renderAll();
   }
@@ -1021,8 +1141,15 @@
       }
     });
 
-    els.sizeSelect.addEventListener('change', resample);
+    els.sizeInput.addEventListener('change', resample);
+    els.sizeInput.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter') {
+        ev.preventDefault();
+        els.sizeInput.blur();
+      }
+    });
     els.redetectBtn.addEventListener('click', resample);
+    els.copyBtn.addEventListener('click', copyCoordinates);
 
     els.cropBtn.addEventListener('click', function () {
       setTool(state.tool === 'crop' ? 'paint' : 'crop');
@@ -1036,7 +1163,7 @@
     // Original canvas: drag a rectangle to crop the board.
     var oc = els.originalCanvas;
     oc.addEventListener('pointerdown', function (ev) {
-      if (state.tool !== 'crop' || !state.img) return;
+      if (state.tool !== 'crop' || !state.img || state.busy) return;
       var p = origNormFromEvent(ev);
       if (!p) return;
       ev.preventDefault();
@@ -1076,7 +1203,7 @@
     // Board canvas: paint region assignment.
     var bc = els.boardCanvas;
     bc.addEventListener('pointerdown', function (ev) {
-      if (state.tool !== 'paint' || !state.board) return;
+      if (state.tool !== 'paint' || !state.board || state.busy) return;
       var cell = boardCellFromEvent(ev);
       if (!cell) return;
       ev.preventDefault();

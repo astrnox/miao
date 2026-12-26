@@ -8,6 +8,10 @@
  *
  * Board input: square matrix of region ids, e.g.
  *   [[0, 0, 1], [0, 1, 1], [2, 2, 1]]  (any 3x3, 3 distinct regions)
+ *
+ * The search uses constraint propagation (singletons, column / region
+ * line-locks, adjacency) plus MRV branching, so there is no size cap and it
+ * stays fast on large boards.
  */
 (function (root, factory) {
   var api = factory();
@@ -126,142 +130,296 @@
       return { status: 'invalid', solutions: [], nodes: 0, ms: Date.now() - t0, error: givens.error, n: n, regionCount: n };
     }
 
-    var givenCol = new Int32Array(n).fill(-1);
-    for (var gi = 0; gi < givens.list.length; gi++) {
-      var g = givens.list[gi];
-      if (givenCol[g.row] !== -1 && givenCol[g.row] !== g.col) {
-        return { status: 'none', solutions: [], nodes: 0, ms: Date.now() - t0, error: '提示猫冲突：同一行出现两只猫', n: n, regionCount: n };
-      }
-      givenCol[g.row] = g.col;
+    // Per-cell region (already flat reg) and helper state.
+    function newState() {
+      return {
+        assign: new Int16Array(n).fill(-1),
+        dom: new Uint8Array(n * n),
+        usedCol: new Uint8Array(n),
+        usedReg: new Uint8Array(n)
+      };
     }
 
-    // Check conflicting givens.
-    var givenCats = [];
-    for (var r0 = 0; r0 < n; r0++) {
-      if (givenCol[r0] >= 0) givenCats.push({ row: r0, col: givenCol[r0] });
-    }
-    for (var a = 0; a < givenCats.length; a++) {
-      for (var b = a + 1; b < givenCats.length; b++) {
-        var ga = givenCats[a];
-        var gb = givenCats[b];
-        var conflict = false;
-        var reason = '';
-        if (ga.col === gb.col) {
-          conflict = true;
-          reason = '同一列出现两只猫';
-        } else if (reg[ga.row * n + ga.col] === reg[gb.row * n + gb.col]) {
-          conflict = true;
-          reason = '同一区域出现两只猫';
-        } else if (Math.abs(ga.row - gb.row) <= 1 && Math.abs(ga.col - gb.col) <= 1) {
-          conflict = true;
-          reason = '两只提示猫相邻';
-        }
-        if (conflict) {
-          return {
-            status: 'none',
-            solutions: [],
-            nodes: 0,
-            ms: Date.now() - t0,
-            error: '提示猫冲突：' + reason,
-            n: n,
-            regionCount: n
-          };
-        }
-      }
+    function cloneState(st) {
+      return {
+        assign: st.assign.slice(),
+        dom: st.dom.slice(),
+        usedCol: st.usedCol.slice(),
+        usedReg: st.usedReg.slice()
+      };
     }
 
-    var usedCol = new Uint8Array(n);
-    var usedReg = new Uint8Array(n);
-    var assign = new Int32Array(n).fill(-1);
-    var solutions = [];
-    var nodes = 0;
-    var timedOut = false;
+    function assignCell(st, r, c) {
+      if (st.assign[r] !== -1) return st.assign[r] === c;
+      if (st.usedCol[c]) return false;
+      var rid = reg[r * n + c];
+      if (st.usedReg[rid]) return false;
+      if (r > 0 && st.assign[r - 1] >= 0 && Math.abs(c - st.assign[r - 1]) < 2) return false;
+      if (r < n - 1 && st.assign[r + 1] >= 0 && Math.abs(c - st.assign[r + 1]) < 2) return false;
 
-    // Forward-check buffers, reused between calls.
-    var rowHas = new Uint8Array(n);
-    var colHas = new Uint8Array(n);
-    var regHas = new Uint8Array(n);
+      st.assign[r] = c;
+      st.usedCol[c] = 1;
+      st.usedReg[rid] = 1;
 
-    function forwardCheck(row, col, placedRow) {
-      // After placing a cat at (row, col), verify every unassigned row, every
-      // unused column and every unused region still has at least one legal cell.
-      var r, c;
-      for (r = row + 1; r < n; r++) rowHas[r] = 0;
-      for (c = 0; c < n; c++) colHas[c] = 0;
-      for (var k = 0; k < n; k++) regHas[k] = 0;
-
-      for (r = row + 1; r < n; r++) {
-        var forced = givenCol[r];
-        for (c = 0; c < n; c++) {
-          if (forced >= 0 && c !== forced) continue;
-          if (usedCol[c]) continue;
-          var rid = reg[r * n + c];
-          if (usedReg[rid]) continue;
-          if (r === placedRow + 1 && Math.abs(c - col) < 2) continue;
-          rowHas[r] = 1;
-          colHas[c] = 1;
-          regHas[rid] = 1;
+      var x;
+      for (x = 0; x < n; x++) st.dom[r * n + x] = 0;
+      for (var r2 = 0; r2 < n; r2++) {
+        if (st.assign[r2] !== -1) continue;
+        var base = r2 * n;
+        st.dom[base + c] = 0;
+        for (var c2 = 0; c2 < n; c2++) {
+          if (reg[base + c2] === rid) st.dom[base + c2] = 0;
         }
-      }
-      for (r = row + 1; r < n; r++) {
-        if (!rowHas[r]) return false;
-      }
-      for (c = 0; c < n; c++) {
-        if (!usedCol[c] && !colHas[c]) return false;
-      }
-      for (var k2 = 0; k2 < n; k2++) {
-        if (!usedReg[k2] && !regHas[k2]) return false;
+        if (Math.abs(r2 - r) === 1) {
+          if (c > 0) st.dom[base + c - 1] = 0;
+          if (c < n - 1) st.dom[base + c + 1] = 0;
+        }
       }
       return true;
     }
 
-    function recordSolution() {
+    /**
+     * Constraint propagation. Returns false on contradiction.
+     * Handles:
+     *  - singleton rows -> forced placement
+     *  - column / region candidate exhaustion & singleton
+     *  - row/column/region line-locks (a row or column confined to a region,
+     *    or a region confined to a row or column)
+     */
+    function propagate(st) {
+      var changed = true;
+      while (changed) {
+        changed = false;
+        var r, c, k, r2, c2;
+
+        // 1. prune invalid cells and assign singleton rows
+        for (r = 0; r < n; r++) {
+          if (st.assign[r] !== -1) continue;
+          var base = r * n;
+          var cnt = 0;
+          var only = -1;
+          for (c = 0; c < n; c++) {
+            if (!st.dom[base + c]) continue;
+            var rid = reg[base + c];
+            var bad = false;
+            if (st.usedCol[c] || st.usedReg[rid]) bad = true;
+            else if (r > 0 && st.assign[r - 1] >= 0 && Math.abs(c - st.assign[r - 1]) < 2) bad = true;
+            else if (r < n - 1 && st.assign[r + 1] >= 0 && Math.abs(c - st.assign[r + 1]) < 2) bad = true;
+            if (bad) {
+              st.dom[base + c] = 0;
+              changed = true;
+              continue;
+            }
+            cnt++;
+            only = c;
+          }
+          if (cnt === 0) return false;
+          if (cnt === 1) {
+            if (!assignCell(st, r, only)) return false;
+            changed = true;
+          }
+        }
+        if (changed) continue;
+
+        // 2. column constraints + column line-locks
+        for (c = 0; c < n; c++) {
+          if (st.usedCol[c]) continue;
+          var cntC = 0;
+          var onlyRow = -1;
+          var colRegMask = new Uint8Array(n);
+          var regSeen = 0;
+          for (r = 0; r < n; r++) {
+            if (st.assign[r] !== -1) continue;
+            if (st.dom[r * n + c]) {
+              cntC++;
+              onlyRow = r;
+              var cr = reg[r * n + c];
+              if (!colRegMask[cr]) {
+                colRegMask[cr] = 1;
+                regSeen++;
+              }
+            }
+          }
+          if (cntC === 0) return false;
+          if (cntC === 1) {
+            if (!assignCell(st, onlyRow, c)) return false;
+            changed = true;
+            continue;
+          }
+          if (regSeen === 1) {
+            var colRegion = 0;
+            for (k = 0; k < n; k++) if (colRegMask[k]) colRegion = k;
+            // This column's cat belongs to colRegion: remove that region from
+            // every other column.
+            for (r2 = 0; r2 < n; r2++) {
+              if (st.assign[r2] !== -1) continue;
+              for (c2 = 0; c2 < n; c2++) {
+                if (c2 !== c && reg[r2 * n + c2] === colRegion && st.dom[r2 * n + c2]) {
+                  st.dom[r2 * n + c2] = 0;
+                  changed = true;
+                }
+              }
+            }
+          }
+        }
+        if (changed) continue;
+
+        // 3. region constraints + region line-locks
+        for (k = 0; k < n; k++) {
+          if (st.usedReg[k]) continue;
+          var cntK = 0;
+          var onlyR = -1;
+          var onlyC = -1;
+          var lockRow = -2;
+          var lockCol = -2;
+          for (r = 0; r < n; r++) {
+            if (st.assign[r] !== -1) continue;
+            for (c = 0; c < n; c++) {
+              if (reg[r * n + c] === k && st.dom[r * n + c]) {
+                cntK++;
+                onlyR = r;
+                onlyC = c;
+                if (lockRow === -2) lockRow = r;
+                else if (lockRow !== r) lockRow = -1;
+                if (lockCol === -2) lockCol = c;
+                else if (lockCol !== c) lockCol = -1;
+              }
+            }
+          }
+          if (cntK === 0) return false;
+          if (cntK === 1) {
+            if (!assignCell(st, onlyR, onlyC)) return false;
+            changed = true;
+            continue;
+          }
+          if (lockRow >= 0) {
+            // Region confined to one row: that row must use this region.
+            var fixRow = lockRow;
+            for (c2 = 0; c2 < n; c2++) {
+              if (reg[fixRow * n + c2] !== k && st.dom[fixRow * n + c2]) {
+                st.dom[fixRow * n + c2] = 0;
+                changed = true;
+              }
+            }
+          }
+          if (lockCol >= 0) {
+            // Region confined to one column: that column must use this region.
+            for (r2 = 0; r2 < n; r2++) {
+              if (st.assign[r2] !== -1) continue;
+              if (reg[r2 * n + lockCol] !== k && st.dom[r2 * n + lockCol]) {
+                st.dom[r2 * n + lockCol] = 0;
+                changed = true;
+              }
+            }
+          }
+        }
+        if (changed) continue;
+
+        // 4. row line-locks: a row whose candidates all belong to one region
+        //    reserves that region for itself.
+        for (r = 0; r < n; r++) {
+          if (st.assign[r] !== -1) continue;
+          var rowReg = -2;
+          for (c = 0; c < n; c++) {
+            if (!st.dom[r * n + c]) continue;
+            var rr = reg[r * n + c];
+            if (rowReg === -2) rowReg = rr;
+            else if (rowReg !== rr) {
+              rowReg = -1;
+              break;
+            }
+          }
+          if (rowReg >= 0) {
+            for (r2 = 0; r2 < n; r2++) {
+              if (r2 === r || st.assign[r2] !== -1) continue;
+              for (c2 = 0; c2 < n; c2++) {
+                if (reg[r2 * n + c2] === rowReg && st.dom[r2 * n + c2]) {
+                  st.dom[r2 * n + c2] = 0;
+                  changed = true;
+                }
+              }
+            }
+          }
+        }
+      }
+      return true;
+    }
+
+    var solutions = [];
+    var nodes = 0;
+    var timedOut = false;
+
+    function record(st) {
       var sol = new Array(n);
-      for (var i = 0; i < n; i++) sol[i] = assign[i];
+      for (var i = 0; i < n; i++) sol[i] = st.assign[i];
       solutions.push(sol);
     }
 
-    function dfs(row, prevCol) {
-      if (row === n) {
-        recordSolution();
-        return solutions.length >= limit;
-      }
+    function search(st) {
       if (++nodes > maxNodes) {
         timedOut = true;
         return true;
       }
-      if ((nodes & 2047) === 0 && Date.now() - t0 > timeLimitMs) {
+      if ((nodes & 63) === 0 && Date.now() - t0 > timeLimitMs) {
         timedOut = true;
         return true;
       }
+      if (!propagate(st)) return false;
 
-      var forced = givenCol[row];
-      for (var c = 0; c < n; c++) {
-        if (forced >= 0 && c !== forced) continue;
-        if (usedCol[c]) continue;
-        if (row > 0 && Math.abs(c - prevCol) < 2) continue;
-        var rid = reg[row * n + c];
-        if (usedReg[rid]) continue;
-
-        assign[row] = c;
-        usedCol[c] = 1;
-        usedReg[rid] = 1;
-
-        var stop = false;
-        if (forwardCheck(row, c, row)) {
-          stop = dfs(row + 1, c);
+      var bestR = -1;
+      var bestCount = Infinity;
+      var bestCands = null;
+      for (var r = 0; r < n; r++) {
+        if (st.assign[r] !== -1) continue;
+        var cands = [];
+        for (var c = 0; c < n; c++) {
+          if (st.dom[r * n + c]) cands.push(c);
         }
-
-        assign[row] = -1;
-        usedCol[c] = 0;
-        usedReg[rid] = 0;
-
-        if (stop) return true;
+        if (cands.length === 0) return false;
+        if (cands.length < bestCount) {
+          bestCount = cands.length;
+          bestR = r;
+          bestCands = cands;
+          if (bestCount === 1) break;
+        }
+      }
+      if (bestR === -1) {
+        record(st);
+        return solutions.length >= limit;
+      }
+      for (var i = 0; i < bestCands.length; i++) {
+        var child = cloneState(st);
+        if (!assignCell(child, bestR, bestCands[i])) continue;
+        if (search(child)) return true;
+        if (solutions.length >= limit) return true;
       }
       return false;
     }
 
-    dfs(0, -1);
+    // Build initial domains: start with all cells allowed, then apply givens.
+    var init = newState();
+    init.dom.fill(1);
+    var givenOk = true;
+    for (var gi = 0; gi < givens.list.length; gi++) {
+      var g = givens.list[gi];
+      if (!assignCell(init, g.row, g.col)) {
+        givenOk = false;
+        break;
+      }
+    }
+    if (!givenOk) {
+      return {
+        status: 'none',
+        solutions: [],
+        nodes: 0,
+        ms: Date.now() - t0,
+        error: '提示猫冲突：不满足每行/列/区域一只或互不相邻',
+        n: n,
+        regionCount: n
+      };
+    }
+
+    search(init);
 
     var ms = Date.now() - t0;
     if (solutions.length === 0) {
@@ -279,7 +437,6 @@
       return { status: 'multiple', solutions: solutions, nodes: nodes, ms: ms, n: n, regionCount: n };
     }
     if (timedOut) {
-      // Found one solution but could not prove uniqueness in time.
       return { status: 'timeout', solutions: solutions, nodes: nodes, ms: ms, error: '求解超时，未能验证唯一性', n: n, regionCount: n };
     }
     return { status: 'unique', solutions: solutions, nodes: nodes, ms: ms, n: n, regionCount: n };

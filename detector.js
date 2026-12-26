@@ -5,12 +5,16 @@
  * (the same shape as ImageData).
  *
  * Pipeline:
- *   1. locate()  - find the colored square-like board inside the screenshot
- *   2. analyze() - try candidate board sizes, sample each cell's color at its
- *                  four inner corners (avoids centered cat icons), merge equal
- *                  colors into connected regions, pick the size whose region
- *                  count equals the board size
- *   3. detect()  - convenience wrapper (tries several dilation radii)
+ *   1. locate()   - find the colored square-like board inside the screenshot
+ *   2. geometry() - find cell boundaries from the gaps / grid lines between
+ *                   cells; this yields the board size directly, without any
+ *                   fixed upper or lower bound
+ *   3. analyze()  - sample each cell's color at its four inner corners
+ *                   (avoids centered cat icons), merge equal colors into
+ *                   regions (connected components, or pure color groups when
+ *                   a region is split into several pieces), and score the
+ *                   candidate board sizes
+ *   4. detect()   - convenience wrapper (tries several dilation radii)
  */
 (function (root, factory) {
   var api = factory();
@@ -26,9 +30,7 @@
   var DEFAULTS = {
     chromaThreshold: 18,
     minBrightness: 48,
-    colorThreshold: 24,
-    minSize: 4,
-    maxSize: 12
+    colorThreshold: 16
   };
 
   function optsWith(options) {
@@ -59,6 +61,10 @@
     var y2 = clampInt(Math.round(rect.y + rect.h), y + 1, h);
     return { x: x, y: y, w: x2 - x, h: y2 - y };
   }
+
+  // ------------------------------------------------------------------
+  // 1. Locate the board
+  // ------------------------------------------------------------------
 
   /**
    * Build chromatic mask inside rect, dilate it to bridge thin gaps (grid
@@ -250,6 +256,287 @@
     return { x0: x0, x1: x1, y0: y0, y1: y1 };
   }
 
+  // ------------------------------------------------------------------
+  // 2. Geometry: detect gaps / lines between cells
+  // ------------------------------------------------------------------
+
+  /**
+   * Find runs of gap columns (or rows): columns whose chromatic pixel count
+   * is very low because they lie in the empty space between cells.
+   * Only internal runs (between cell columns) are kept.
+   */
+  function findGapRuns(counts, otherSize, len) {
+    var thr = otherSize * 0.12;
+    var runs = [];
+    var i = 0;
+    while (i < len) {
+      if (counts[i] <= thr) {
+        var start = i;
+        while (i < len && counts[i] <= thr) i++;
+        var end = i - 1;
+        if (start > 0 && end < len - 1) {
+          runs.push({ start: start, end: end, width: end - start + 1 });
+        }
+      } else {
+        i++;
+      }
+    }
+    return runs;
+  }
+
+  /**
+   * Fit a regular grid (origin + pitch) from the internal gap centers.
+   * Returns { x0, pitch, gap } or null when the gaps are not periodic.
+   */
+  function fitAxis(runs, span, offset, n) {
+    if (!runs.length) return null;
+    var centers = [];
+    var gapSum = 0;
+    for (var i = 0; i < runs.length; i++) {
+      var r = runs[i];
+      // continuous centre of the gap run in image coordinates
+      centers.push(offset + (r.start + r.end + 1) / 2);
+      gapSum += r.width;
+    }
+    var gap = gapSum / runs.length;
+    var x0;
+    var pitch;
+    if (n === 2) {
+      // only one internal boundary: use the measured gap width to infer margins
+      pitch = (span + gap) / n;
+      x0 = offset - gap / 2;
+    } else {
+      var cnt = centers.length; // n - 1
+      var kbar = (1 + cnt) / 2;
+      var bbar = 0;
+      for (i = 0; i < cnt; i++) bbar += centers[i];
+      bbar /= cnt;
+      var num = 0;
+      var den = 0;
+      for (i = 0; i < cnt; i++) {
+        var k = i + 1;
+        num += (k - kbar) * (centers[i] - bbar);
+        den += (k - kbar) * (k - kbar);
+      }
+      pitch = num / den;
+      if (!(pitch > 0)) return null;
+      x0 = bbar - pitch * kbar;
+      for (i = 0; i < cnt; i++) {
+        if (Math.abs(centers[i] - (x0 + (i + 1) * pitch)) > pitch * 0.25) return null;
+      }
+    }
+    if (!(pitch > 0)) return null;
+    return { x0: x0, pitch: pitch, gap: gap };
+  }
+
+  /**
+   * Detect cell boundaries from thin grid lines (cells touch, no gaps). A line
+   * is a column/row where most pixels differ from the interpolation of their
+   * two neighbours. Works for any number of cells.
+   */
+  function geometryFromLines(image, bbox, options) {
+    var o = optsWith(options);
+    var W = image.width;
+    var H = image.height;
+    var data = image.data;
+    var bx = bbox.x;
+    var by = bbox.y;
+    var bw = bbox.w;
+    var bh = bbox.h;
+    if (bw < 16 || bh < 16) return null;
+    var minX = 2;
+    var maxX = bw - 3;
+    var minY = 2;
+    var maxY = bh - 3;
+    if (maxX <= minX || maxY <= minY) return null;
+
+    var colScore = new Int32Array(bw);
+    var rowScore = new Int32Array(bh);
+    var x, y;
+    for (x = minX; x <= maxX; x++) {
+      var cnt = 0;
+      for (y = 0; y < bh; y++) {
+        var pL = ((by + y) * W + bx + x - 1) * 4;
+        var pC = pL + 4;
+        var pR = pC + 4;
+        if (data[pC + 3] < 128) continue;
+        var rr = data[pC] - (data[pL] + data[pR]) / 2;
+        var gg = data[pC + 1] - (data[pL + 1] + data[pR + 1]) / 2;
+        var bb = data[pC + 2] - (data[pL + 2] + data[pR + 2]) / 2;
+        if (rr * rr + gg * gg + bb * bb > 144) cnt++;
+      }
+      colScore[x] = cnt;
+    }
+    for (y = minY; y <= maxY; y++) {
+      var cntY = 0;
+      for (x = 0; x < bw; x++) {
+        var pT = ((by + y - 1) * W + bx + x) * 4;
+        var pM = pT + W * 4;
+        var pB = pM + W * 4;
+        if (data[pM + 3] < 128) continue;
+        var rr2 = data[pM] - (data[pT] + data[pB]) / 2;
+        var gg2 = data[pM + 1] - (data[pT + 1] + data[pB + 1]) / 2;
+        var bb2 = data[pM + 2] - (data[pT + 2] + data[pB + 2]) / 2;
+        if (rr2 * rr2 + gg2 * gg2 + bb2 * bb2 > 144) cntY++;
+      }
+      rowScore[y] = cntY;
+    }
+
+    var xBands = collectLineBands(colScore, bh, bw);
+    var yBands = collectLineBands(rowScore, bw, bh);
+    if (xBands.length < 2 || yBands.length < 2) return null;
+    var fx = fitLineCenters(xBands, bx, bw, o);
+    var fy = fitLineCenters(yBands, by, bh, o);
+    if (!fx || !fy) return null;
+    if (fx.n !== fy.n || fx.n < 2) return null;
+    var ratio = fx.pitch / fy.pitch;
+    if (ratio < 0.5 || ratio > 2) return null;
+    return {
+      n: fx.n,
+      x0: fx.x0,
+      y0: fy.x0,
+      pitchX: fx.pitch,
+      pitchY: fy.pitch,
+      gapX: 0,
+      gapY: 0,
+      source: 'lines'
+    };
+  }
+
+  function collectLineBands(scores, otherSize, len) {
+    var threshold = otherSize * 0.45;
+    var bands = [];
+    var i = 2;
+    var end = len - 3;
+    while (i <= end) {
+      if (scores[i] >= threshold) {
+        var start = i;
+        var peak = scores[i];
+        while (i <= end && scores[i] >= threshold) {
+          if (scores[i] > peak) peak = scores[i];
+          i++;
+        }
+        var stop = i - 1;
+        var width = stop - start + 1;
+        if (width <= Math.max(6, Math.round(len * 0.03))) {
+          bands.push({
+            start: start,
+            end: stop,
+            center: (start + stop + 1) / 2,
+            peak: peak
+          });
+        }
+      } else {
+        i++;
+      }
+    }
+    return bands;
+  }
+
+  function fitLineCenters(bands, offset, span, o) {
+    if (bands.length < 2) return null;
+    var centers = [];
+    for (var i = 0; i < bands.length; i++) centers.push(offset + bands[i].center);
+    var diffs = [];
+    for (i = 1; i < centers.length; i++) diffs.push(centers[i] - centers[i - 1]);
+    diffs.sort(function (a, b) {
+      return a - b;
+    });
+    var median = diffs[Math.floor(diffs.length / 2)];
+    if (!(median > 0)) return null;
+    for (i = 0; i < diffs.length; i++) {
+      if (diffs[i] < median * 0.7 || diffs[i] > median * 1.3) return null;
+    }
+    // Linear fit of line centers vs index
+    var cnt = centers.length;
+    var ibar = (cnt - 1) / 2;
+    var bbar = 0;
+    for (i = 0; i < cnt; i++) bbar += centers[i];
+    bbar /= cnt;
+    var num = 0;
+    var den = 0;
+    for (i = 0; i < cnt; i++) {
+      num += (i - ibar) * (centers[i] - bbar);
+      den += (i - ibar) * (i - ibar);
+    }
+    var pitch = num / den;
+    if (!(pitch > 0)) return null;
+    var c0 = bbar - pitch * ibar;
+    for (i = 0; i < cnt; i++) {
+      if (Math.abs(centers[i] - (c0 + i * pitch)) > pitch * 0.25) return null;
+    }
+    var n = Math.round(span / pitch);
+    if (n < 2) return null;
+    var k0 = Math.round((c0 - offset) / pitch);
+    var x0 = c0 - k0 * pitch;
+    if (x0 < offset - pitch * 0.6 || x0 > offset + pitch * 0.6) return null;
+    if (Math.abs((offset + span - x0) / pitch - n) > 1.1) return null;
+    return { n: n, x0: x0, pitch: pitch };
+  }
+
+  /**
+   * Derive the board grid (size, origin, pitch) from gaps between cells.
+   * The number of gap bands directly gives the board size, so any N works.
+   */
+  function geometry(image, bbox, options) {
+    var o = optsWith(options);
+    var data = image.data;
+    var W = image.width;
+    var bx = bbox.x;
+    var by = bbox.y;
+    var bw = bbox.w;
+    var bh = bbox.h;
+    var colCounts = new Int32Array(bw);
+    var rowCounts = new Int32Array(bh);
+    var colored = 0;
+    for (var y = 0; y < bh; y++) {
+      var off = ((by + y) * W + bx) * 4;
+      for (var x = 0; x < bw; x++) {
+        var p = off + x * 4;
+        if (data[p + 3] < 128) continue;
+        if (isChromatic(data[p], data[p + 1], data[p + 2], o)) {
+          colCounts[x]++;
+          rowCounts[y]++;
+          colored++;
+        }
+      }
+    }
+    if (colored < 50) return null;
+    var colRuns = findGapRuns(colCounts, bh, bw);
+    var rowRuns = findGapRuns(rowCounts, bw, bh);
+    if (colRuns.length && colRuns.length === rowRuns.length) {
+      var n = colRuns.length + 1;
+      if (n >= 2) {
+        var gx = fitAxis(colRuns, bw, bx, n);
+        var gy = fitAxis(rowRuns, bh, by, n);
+        if (gx && gy) {
+          var ratio = gx.pitch / gy.pitch;
+          if (
+            ratio >= 0.5 && ratio <= 2 &&
+            Math.abs((bx + bw - gx.x0) / gx.pitch - n) <= 0.6 &&
+            Math.abs((by + bh - gy.x0) / gy.pitch - n) <= 0.6
+          ) {
+            return {
+              n: n,
+              x0: gx.x0,
+              y0: gy.x0,
+              pitchX: gx.pitch,
+              pitchY: gy.pitch,
+              gapX: gx.gap,
+              gapY: gy.gap,
+              source: 'gaps'
+            };
+          }
+        }
+      }
+    }
+    return geometryFromLines(image, bbox, o);
+  }
+
+  // ------------------------------------------------------------------
+  // 3. Cell sampling & region building
+  // ------------------------------------------------------------------
+
   /**
    * Sample the dominant fill color of one cell using four corner patches
    * inside the cell. Centered cat icons / labels do not reach the patches.
@@ -312,38 +599,71 @@
     hist.forEach(function (rec) {
       if (!bestRec || rec.count > bestRec.count) bestRec = rec;
     });
+    var dr0 = bestRec.r / bestRec.count;
+    var dg0 = bestRec.g / bestRec.count;
+    var db0 = bestRec.b / bestRec.count;
+    // Confidence = share of samples that agree with the dominant color within
+    // a tolerance that absorbs JPEG noise and anti-aliasing.
+    var near = 0;
+    var tol2 = 30 * 30;
+    hist.forEach(function (rec) {
+      var rr = rec.r / rec.count - dr0;
+      var gg = rec.g / rec.count - dg0;
+      var bb = rec.b / rec.count - db0;
+      if (rr * rr + gg * gg + bb * bb <= tol2) near += rec.count;
+    });
     return {
-      r: Math.round(bestRec.r / bestRec.count),
-      g: Math.round(bestRec.g / bestRec.count),
-      b: Math.round(bestRec.b / bestRec.count),
-      conf: bestRec.count / total
+      r: Math.round(dr0),
+      g: Math.round(dg0),
+      b: Math.round(db0),
+      conf: near / total
     };
   }
 
-  function sampleGrid(image, bbox, n) {
+  /** Sample every cell using an explicit grid {x0,y0,pitchX,pitchY}. */
+  function sampleGridGeom(image, grid, n) {
     var cells = new Array(n * n);
-    var cw = bbox.w / n;
-    var ch = bbox.h / n;
     for (var r = 0; r < n; r++) {
       for (var c = 0; c < n; c++) {
         cells[r * n + c] = sampleCell(
           image,
-          bbox.x + c * cw,
-          bbox.y + r * ch,
-          bbox.x + (c + 1) * cw,
-          bbox.y + (r + 1) * ch
+          grid.x0 + c * grid.pitchX,
+          grid.y0 + r * grid.pitchY,
+          grid.x0 + (c + 1) * grid.pitchX,
+          grid.y0 + (r + 1) * grid.pitchY
         );
       }
     }
     return cells;
   }
 
+  function gridFromBbox(bbox, n) {
+    return {
+      x0: bbox.x,
+      y0: bbox.y,
+      pitchX: bbox.w / n,
+      pitchY: bbox.h / n
+    };
+  }
+
+  /** Backwards-compatible sampling from bbox + n. */
+  function sampleGrid(image, bbox, n) {
+    return sampleGridGeom(image, gridFromBbox(bbox, n), n);
+  }
+
+  function meanConf(cells) {
+    var s = 0;
+    for (var i = 0; i < cells.length; i++) s += cells[i].conf;
+    return cells.length ? s / cells.length : 0;
+  }
+
   /**
-   * Merge cell colors into connected regions.
-   * Same-colored cells are merged only when colour distance <= threshold;
-   * regions are the 4-connected components of those merged cells.
+   * Merge cell colors into regions. Returns two maps:
+   *  - connected: equal-colored cells that touch form one region
+   *  - identity : equal-colored cells form one region even when separated
+   *                (matches apps whose rule is "one cat per color")
    */
-  function buildRegions(cells, n, colorThreshold) {
+  function buildRegionMaps(cells, n, colorThreshold) {
     var m = n * n;
     var parent = new Int32Array(m);
     for (var i = 0; i < m; i++) parent[i] = i;
@@ -368,26 +688,27 @@
         if (dr * dr + dg * dg + db * db <= thr2) union(a, b);
       }
     }
+    var avgConf = 0;
+    for (i = 0; i < m; i++) avgConf += cells[i].conf;
+    avgConf = m ? avgConf / m : 0;
 
-    var board = [];
-    for (var r = 0; r < n; r++) {
-      var row = new Array(n).fill(-1);
-      board.push(row);
+    // --- connected map ---
+    var connBoard = [];
+    for (var r0 = 0; r0 < n; r0++) {
+      var row0 = new Array(n).fill(-1);
+      connBoard.push(row0);
     }
-    var regions = [];
+    var connRegions = [];
     var queue = new Int32Array(m);
-    var confSum = 0;
-    for (var i2 = 0; i2 < m; i2++) confSum += cells[i2].conf;
-
     for (var r2 = 0; r2 < n; r2++) {
       for (var c2 = 0; c2 < n; c2++) {
-        if (board[r2][c2] !== -1) continue;
-        var id = regions.length;
+        if (connBoard[r2][c2] !== -1) continue;
+        var id = connRegions.length;
         var root = find(r2 * n + c2);
         var head = 0;
         var tail = 0;
         queue[tail++] = r2 * n + c2;
-        board[r2][c2] = id;
+        connBoard[r2][c2] = id;
         var sumR = 0;
         var sumG = 0;
         var sumB = 0;
@@ -401,103 +722,293 @@
           sumG += cell.g;
           sumB += cell.b;
           count++;
-          if (cr > 0 && board[cr - 1][cc] === -1 && find((cr - 1) * n + cc) === root) {
-            board[cr - 1][cc] = id;
+          if (cr > 0 && connBoard[cr - 1][cc] === -1 && find((cr - 1) * n + cc) === root) {
+            connBoard[cr - 1][cc] = id;
             queue[tail++] = (cr - 1) * n + cc;
           }
-          if (cr < n - 1 && board[cr + 1][cc] === -1 && find((cr + 1) * n + cc) === root) {
-            board[cr + 1][cc] = id;
+          if (cr < n - 1 && connBoard[cr + 1][cc] === -1 && find((cr + 1) * n + cc) === root) {
+            connBoard[cr + 1][cc] = id;
             queue[tail++] = (cr + 1) * n + cc;
           }
-          if (cc > 0 && board[cr][cc - 1] === -1 && find(cr * n + cc - 1) === root) {
-            board[cr][cc - 1] = id;
+          if (cc > 0 && connBoard[cr][cc - 1] === -1 && find(cr * n + cc - 1) === root) {
+            connBoard[cr][cc - 1] = id;
             queue[tail++] = cr * n + cc - 1;
           }
-          if (cc < n - 1 && board[cr][cc + 1] === -1 && find(cr * n + cc + 1) === root) {
-            board[cr][cc + 1] = id;
+          if (cc < n - 1 && connBoard[cr][cc + 1] === -1 && find(cr * n + cc + 1) === root) {
+            connBoard[cr][cc + 1] = id;
             queue[tail++] = cr * n + cc + 1;
           }
         }
-        regions.push({
+        connRegions.push({
           id: id,
           color: [Math.round(sumR / count), Math.round(sumG / count), Math.round(sumB / count)],
           count: count
         });
       }
     }
+
+    // --- color identity map ---
+    var idRoot = new Map();
+    var idBoard = [];
+    for (var r3 = 0; r3 < n; r3++) idBoard.push(new Array(n).fill(-1));
+    var idSums = [];
+    for (var r4 = 0; r4 < n; r4++) {
+      for (var c4 = 0; c4 < n; c4++) {
+        var idx = r4 * n + c4;
+        var rootId = find(idx);
+        var rid = idRoot.get(rootId);
+        if (rid === undefined) {
+          rid = idSums.length;
+          idRoot.set(rootId, rid);
+          idSums.push({ r: 0, g: 0, b: 0, count: 0 });
+        }
+        idBoard[r4][c4] = rid;
+        var acc = idSums[rid];
+        acc.r += cells[idx].r;
+        acc.g += cells[idx].g;
+        acc.b += cells[idx].b;
+        acc.count++;
+      }
+    }
+    var idRegions = [];
+    for (var k = 0; k < idSums.length; k++) {
+      var s = idSums[k];
+      idRegions.push({
+        id: k,
+        color: [Math.round(s.r / s.count), Math.round(s.g / s.count), Math.round(s.b / s.count)],
+        count: s.count
+      });
+    }
+
     return {
-      board: board,
-      regions: regions,
-      regionCount: regions.length,
-      avgConf: m ? confSum / m : 0
+      connected: { board: connBoard, regions: connRegions, regionCount: connRegions.length },
+      identity: { board: idBoard, regions: idRegions, regionCount: idRegions.length },
+      avgConf: avgConf
     };
   }
 
-  function meanConf(cells) {
-    var s = 0;
-    for (var i = 0; i < cells.length; i++) s += cells[i].conf;
-    return cells.length ? s / cells.length : 0;
+  // ------------------------------------------------------------------
+  // 3b. Color-count estimate (used when no cell gaps are visible)
+  // ------------------------------------------------------------------
+
+  function estimateColorCount(image, bbox, options) {
+    var o = optsWith(options);
+    var W = image.width;
+    var data = image.data;
+    var side = Math.min(bbox.w, bbox.h);
+    var step = Math.max(1, Math.floor(side / 180));
+    var hist = new Map();
+    var total = 0;
+    for (var y = bbox.y; y < bbox.y + bbox.h; y += step) {
+      var off = y * W * 4;
+      for (var x = bbox.x; x < bbox.x + bbox.w; x += step) {
+        var p = off + x * 4;
+        if (data[p + 3] < 128) continue;
+        var r = data[p];
+        var g = data[p + 1];
+        var b = data[p + 2];
+        if (!isChromatic(r, g, b, o)) continue;
+        var key = ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
+        var rec = hist.get(key);
+        if (rec) {
+          rec.count++;
+          rec.r += r;
+          rec.g += g;
+          rec.b += b;
+        } else {
+          hist.set(key, { count: 1, r: r, g: g, b: b });
+        }
+        total++;
+      }
+    }
+    if (total < 50) return 0;
+    var minBin = Math.max(2, Math.floor(total * 0.0004));
+    var entries = [];
+    hist.forEach(function (rec) {
+      if (rec.count >= minBin) {
+        entries.push({
+          r: rec.r / rec.count,
+          g: rec.g / rec.count,
+          b: rec.b / rec.count,
+          count: rec.count
+        });
+      }
+    });
+    if (!entries.length) return 0;
+    var parent = new Int32Array(entries.length);
+    for (var i = 0; i < entries.length; i++) parent[i] = i;
+    function find(a) {
+      while (parent[a] !== a) {
+        parent[a] = parent[parent[a]];
+        a = parent[a];
+      }
+      return a;
+    }
+    var thr2 = o.colorThreshold * o.colorThreshold;
+    for (var a = 0; a < entries.length; a++) {
+      for (var b = a + 1; b < entries.length; b++) {
+        var dr = entries[a].r - entries[b].r;
+        var dg = entries[a].g - entries[b].g;
+        var db = entries[a].b - entries[b].b;
+        if (dr * dr + dg * dg + db * db <= thr2) {
+          var ra = find(a);
+          var rb = find(b);
+          if (ra !== rb) parent[rb] = ra;
+        }
+      }
+    }
+    var sums = new Map();
+    for (i = 0; i < entries.length; i++) {
+      var rt = find(i);
+      sums.set(rt, (sums.get(rt) || 0) + entries[i].count);
+    }
+    var count = 0;
+    var minCluster = total * 0.0008;
+    sums.forEach(function (v) {
+      if (v >= minCluster) count++;
+    });
+    return count;
   }
 
-  /**
-   * Analyze one exact board rectangle. If options.n is given, use it;
-   * otherwise try every size in [minSize, maxSize] and pick the best.
-   */
+  // ------------------------------------------------------------------
+  // 4. Analyze a board rectangle
+  // ------------------------------------------------------------------
+
   function analyze(image, bbox, options) {
     var o = optsWith(options);
     var rect = clampRect(bbox, image.width, image.height);
-    if (rect.w < 30 || rect.h < 30) {
+    if (rect.w < 16 || rect.h < 16) {
       return { ok: false, error: '棋盘范围太小' };
+    }
+
+    var geom = null;
+    try {
+      geom = geometry(image, rect, o);
+    } catch (e) {
+      geom = null;
     }
 
     var candidates = [];
     var chosen = null;
+    var tried = {};
+    var colorCountEstimate = 0;
+
+    function evaluate(n) {
+      if (tried[n] || n < 2) return null;
+      tried[n] = true;
+      var useGeom = !!(geom && geom.n === n);
+      var grid = useGeom ? geom : gridFromBbox(rect, n);
+      var cells = sampleGridGeom(image, grid, n);
+      var maps = buildRegionMaps(cells, n, o.colorThreshold);
+      var picked;
+      var mode;
+      if (maps.connected.regionCount === n) {
+        picked = maps.connected;
+        mode = 'connected';
+      } else if (maps.identity.regionCount === n) {
+        picked = maps.identity;
+        mode = 'color';
+      } else {
+        var dc = Math.abs(maps.connected.regionCount - n);
+        var di = Math.abs(maps.identity.regionCount - n);
+        if (dc <= di) {
+          picked = maps.connected;
+          mode = 'connected';
+        } else {
+          picked = maps.identity;
+          mode = 'color';
+        }
+      }
+      var diff = Math.abs(picked.regionCount - n);
+      var exact = diff === 0;
+      var avg = maps.avgConf;
+      var score = (exact ? 10000 : 0) + (useGeom && exact ? 5000 : 0) - diff * 80 + avg * 100;
+      var cand = {
+        n: n,
+        grid: grid,
+        board: picked.board,
+        regions: picked.regions,
+        regionCount: picked.regionCount,
+        avgConf: avg,
+        exact: exact,
+        mode: mode,
+        score: score,
+        geometry: useGeom
+      };
+      candidates.push({
+        n: n,
+        regionCount: picked.regionCount,
+        avgConf: Math.round(avg * 1000) / 1000,
+        score: Math.round(score * 10) / 10,
+        exact: exact,
+        mode: mode,
+        geometry: useGeom
+      });
+      if (
+        !chosen ||
+        cand.score > chosen.score ||
+        (cand.score === chosen.score && cand.avgConf > chosen.avgConf)
+      ) {
+        chosen = cand;
+      }
+      return cand;
+    }
+
+    function reliable(cand) {
+      return !!(cand && cand.exact && cand.avgConf >= 0.5);
+    }
 
     if (o.n) {
-      var fixedN = Math.round(o.n);
-      var cells = sampleGrid(image, rect, fixedN);
-      var built = buildRegions(cells, fixedN, o.colorThreshold);
-      chosen = {
-        n: fixedN,
-        board: built.board,
-        regions: built.regions,
-        regionCount: built.regionCount,
-        avgConf: built.avgConf,
-        score: 0
-      };
+      evaluate(Math.round(o.n));
     } else {
-      var lo = Math.max(2, Math.round(o.minSize));
-      var hi = Math.max(lo, Math.round(o.maxSize));
-      for (var n = lo; n <= hi; n++) {
-        var cellsN = sampleGrid(image, rect, n);
-        var builtN = buildRegions(cellsN, n, o.colorThreshold);
-        var diff = Math.abs(builtN.regionCount - n);
-        var avg = meanConf(cellsN);
-        var score = (builtN.regionCount === n ? 1000 : 0) - diff * 120 + avg * 150;
-        var cand = {
-          n: n,
-          board: builtN.board,
-          regions: builtN.regions,
-          regionCount: builtN.regionCount,
-          avgConf: avg,
-          score: score
-        };
-        candidates.push({
-          n: n,
-          regionCount: builtN.regionCount,
-          avgConf: Math.round(avg * 1000) / 1000,
-          score: Math.round(score * 10) / 10
-        });
-        if (
-          !chosen ||
-          cand.score > chosen.score ||
-          (cand.score === chosen.score && cand.avgConf > chosen.avgConf)
-        ) {
-          chosen = cand;
+      // 1) Gap-derived size is exact when available.
+      if (geom) {
+        var cg = evaluate(geom.n);
+        if (reliable(cg)) return finish(chosen, rect, candidates);
+      }
+      // 2) Estimate the number of distinct region colors (works without gaps).
+      colorCountEstimate = estimateColorCount(image, rect, o);
+      var order = [];
+      if (colorCountEstimate >= 2) {
+        order.push(colorCountEstimate);
+        for (var d = 1; d <= 2; d++) {
+          order.push(colorCountEstimate - d);
+          order.push(colorCountEstimate + d);
+        }
+      }
+      for (var oi = 0; oi < order.length; oi++) {
+        var c = evaluate(order[oi]);
+        if (reliable(c)) return finish(chosen, rect, candidates);
+      }
+      // 3) Fallback: widen the search. The only natural bound is pixel size:
+      //    a cell cannot be smaller than 4px, so no fixed cap is imposed.
+      var maxN = Math.max(2, Math.floor(Math.min(rect.w, rect.h) / 4));
+      var center = colorCountEstimate >= 2 ? colorCountEstimate : geom ? geom.n : 2;
+      var started = Date.now();
+      for (var span = 1; span <= maxN; span++) {
+        var opts2 = [center + span, center - span];
+        for (var oi2 = 0; oi2 < opts2.length; oi2++) {
+          var cand2 = evaluate(opts2[oi2]);
+          if (reliable(cand2)) return finish(chosen, rect, candidates);
+          if (Date.now() - started > 1200) break;
+        }
+        if (Date.now() - started > 1200) break;
+      }
+      // If still nothing was evaluated (no geometry, no colors), sweep upward.
+      if (!candidates.length) {
+        for (var n0 = 2; n0 <= maxN; n0++) {
+          var cand3 = evaluate(n0);
+          if (reliable(cand3)) return finish(chosen, rect, candidates);
+          if (Date.now() - started > 1200) break;
         }
       }
     }
 
+    return finish(chosen, rect, candidates);
+  }
+
+  function finish(chosen, rect, candidates) {
+    if (!chosen) return { ok: false, error: '无法识别棋盘' };
     var warnings = [];
     var reliable = true;
     if (chosen.regionCount !== chosen.n) {
@@ -510,7 +1021,6 @@
       reliable = false;
       warnings.push('部分格子的颜色置信度较低（' + Math.round(chosen.avgConf * 100) + '%），请核对识别结果');
     }
-
     return {
       ok: true,
       bbox: rect,
@@ -522,7 +1032,9 @@
       confidence: Math.round(chosen.avgConf * 100),
       reliable: reliable,
       warnings: warnings,
-      candidates: candidates
+      candidates: candidates || [],
+      grid: chosen.grid,
+      mode: chosen.mode
     };
   }
 
@@ -553,6 +1065,8 @@
     var best = null;
     var bestScore = -Infinity;
     var lastError = '没有在图片中找到彩色棋盘区域';
+    var cache = {};
+    var imgArea = Math.max(1, image.width * image.height);
     for (var i = 0; i < radii.length; i++) {
       var opts = {};
       if (options) {
@@ -564,26 +1078,57 @@
         lastError = loc.error || lastError;
         continue;
       }
-      var res = analyze(image, loc.bbox, opts);
-      if (!res.ok) {
-        lastError = res.error || lastError;
+      var b = loc.bbox;
+      var key = b.x + ',' + b.y + ',' + b.w + ',' + b.h;
+      var base = cache[key];
+      if (base === undefined) {
+        try {
+          base = analyze(image, b, opts);
+        } catch (err) {
+          base = { ok: false, error: '识别过程出错：' + (err && err.message ? err.message : err) };
+        }
+        cache[key] = base;
+      }
+      if (!base.ok) {
+        lastError = base.error || lastError;
         continue;
       }
-      res.warnings = (loc.warnings || []).concat(res.warnings || []);
+      // Per-radius wrapper so warnings / reliability reflect this location.
+      var res = {
+        ok: true,
+        bbox: b,
+        n: base.n,
+        board: base.board,
+        regions: base.regions,
+        regionCount: base.regionCount,
+        avgConf: base.avgConf,
+        confidence: base.confidence,
+        reliable: base.reliable,
+        warnings: (loc.warnings || []).concat(base.warnings || []),
+        candidates: base.candidates,
+        grid: base.grid,
+        mode: base.mode,
+        dilationRadius: radii[i]
+      };
       if (loc.warnings && loc.warnings.length) res.reliable = false;
-      res.dilationRadius = radii[i];
+      var exact = res.regionCount === res.n;
+      var minSide = Math.min(b.w, b.h);
+      var squareFrac = (minSide * minSide) / imgArea;
+      var aspectPenalty = (Math.abs(b.w - b.h) / Math.max(b.w, b.h)) * 5000;
+      // Among reliable exact results, a larger square-like board bbox
+      // (complete board vs a partial fragment) wins; the smaller radius wins
+      // ties when several radii merge extra UI into a taller bbox.
       var score =
         (res.reliable ? 1000000 : 0) +
-        (res.regionCount === res.n ? 100000 : 0) +
+        (exact ? 100000 : 0) +
         res.confidence * 100 -
-        Math.abs(res.regionCount - res.n) * 1000 -
+        Math.abs(res.regionCount - res.n) * 1000 +
+        squareFrac * 20000 -
+        aspectPenalty -
         radii[i];
       if (score > bestScore) {
         bestScore = score;
         best = res;
-      }
-      if (res.reliable && res.confidence >= 80 && (!loc.warnings || loc.warnings.length === 0)) {
-        break;
       }
     }
     if (!best) return { ok: false, error: lastError };
@@ -592,9 +1137,10 @@
 
   return {
     locate: locate,
+    geometry: geometry,
     analyze: analyze,
     detect: detect,
     sampleGrid: sampleGrid,
-    buildRegions: buildRegions
+    buildRegionMaps: buildRegionMaps
   };
 });

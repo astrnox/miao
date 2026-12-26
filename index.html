@@ -82,12 +82,14 @@
             <div class="field-row">
               <label class="field">
                 <span class="field-label">棋盘大小</span>
-                <select id="sizeSelect" aria-label="棋盘大小">
-                  <option value="auto">自动识别</option>
-                </select>
+                <span class="size-input-wrap">
+                  <input id="sizeInput" type="number" min="2" step="1" inputmode="numeric" placeholder="自动" aria-label="棋盘边长，留空自动识别">
+                  <span class="size-unit">× N</span>
+                </span>
               </label>
               <button type="button" id="redetectBtn" class="btn ghost">重新采样</button>
             </div>
+            <p class="hint field-hint">留空 = 自动识别；填数字 = 按该边长重新采样（不设上下限）</p>
 
             <div class="tool-row">
               <button type="button" id="cropBtn" class="btn ghost" aria-pressed="false">框选棋盘范围</button>
@@ -113,7 +115,10 @@
             </div>
 
             <div class="result" id="result" hidden>
-              <div class="result-status" id="resultStatus"></div>
+              <div class="result-head">
+                <div class="result-status" id="resultStatus"></div>
+                <button type="button" id="copyBtn" class="btn ghost small" hidden>复制坐标</button>
+              </div>
               <div class="coord-list" id="coordList"></div>
             </div>
           </section>
