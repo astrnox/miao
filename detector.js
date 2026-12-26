@@ -967,7 +967,12 @@
         if (reliable(cg)) return finish(chosen, rect, candidates);
       }
       // 2) Estimate the number of distinct region colors (works without gaps).
-      colorCountEstimate = estimateColorCount(image, rect, o);
+      if (!geom) {
+        colorCountEstimate = estimateColorCount(image, rect, o);
+        if (colorCountEstimate < 2) return { ok: false, error: '未检测到规则网格' };
+      } else {
+        colorCountEstimate = 0;
+      }
       var order = [];
       if (colorCountEstimate >= 2) {
         order.push(colorCountEstimate);
@@ -1042,17 +1047,10 @@
     if (options && options.dilationRadius) {
       return [Math.max(1, Math.min(20, Math.round(options.dilationRadius)))];
     }
-    var base = Math.max(2, Math.round(Math.max(image.width, image.height) * 0.005));
-    var list = [base, Math.max(6, Math.round(base * 1.8)), Math.max(10, base * 3), 16];
-    var out = [];
-    for (var i = 0; i < list.length; i++) {
-      var v = Math.max(1, Math.min(20, Math.round(list[i])));
-      if (out.indexOf(v) === -1) out.push(v);
-    }
-    out.sort(function (a, b) {
-      return a - b;
-    });
-    return out;
+    // Try small radii first: they bridge the gaps between cells without
+    // merging nearby UI strips (palette rows, buttons) into the board.
+    var list = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 20];
+    return list;
   }
 
   /**
@@ -1121,6 +1119,7 @@
       var score =
         (res.reliable ? 1000000 : 0) +
         (exact ? 100000 : 0) +
+        (base.grid && base.grid.source ? 50000 : 0) +
         res.confidence * 100 -
         Math.abs(res.regionCount - res.n) * 1000 +
         squareFrac * 20000 -
