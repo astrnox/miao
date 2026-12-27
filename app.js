@@ -49,7 +49,10 @@
     result: document.getElementById('result'),
     resultStatus: document.getElementById('resultStatus'),
     copyBtn: document.getElementById('copyBtn'),
-    coordList: document.getElementById('coordList')
+    coordList: document.getElementById('coordList'),
+    previewDetails: document.getElementById('previewDetails'),
+    editDetails: document.getElementById('editDetails'),
+    solveStateHint: document.getElementById('solveStateHint')
   };
 
   var state = {
@@ -144,6 +147,12 @@
   // ---------- setup ----------
 
   function init() {
+    if (els.previewDetails) {
+      els.previewDetails.open = window.innerWidth >= 900;
+      els.previewDetails.addEventListener('toggle', function () {
+        if (els.previewDetails.open) renderOriginal();
+      });
+    }
     bindEvents();
     renderAll();
   }
@@ -191,6 +200,10 @@
   function setTool(tool) {
     state.tool = tool;
     var cropping = tool === 'crop';
+    if (cropping) {
+      if (els.editDetails) els.editDetails.open = true;
+      if (els.previewDetails) els.previewDetails.open = true;
+    }
     els.cropBtn.setAttribute('aria-pressed', cropping ? 'true' : 'false');
     els.originalCanvas.classList.toggle('cropping', cropping);
     els.toolHint.textContent = cropping
@@ -328,6 +341,7 @@
       detectWarnings: state.detectWarnings.slice()
     };
     setTool('paint');
+    maybeAutoSolve();
   }
 
   function resample() {
@@ -397,7 +411,7 @@
     if (!state.img) return;
     var dpr = Math.min(2, window.devicePixelRatio || 1);
     var wrapW = Math.max(220, els.originalWrap.clientWidth - 24);
-    var maxH = Math.max(260, Math.min(window.innerHeight * 0.68, 760));
+    var maxH = Math.max(220, Math.min(window.innerHeight * (window.innerWidth < 560 ? 0.5 : 0.68), 760));
     var s = Math.min(wrapW / state.origW, maxH / state.origH);
     var cssW = Math.max(1, Math.round(state.origW * s));
     var cssH = Math.max(1, Math.round(state.origH * s));
@@ -529,7 +543,8 @@
     var canvas = els.boardCanvas;
     var dpr = Math.min(2, window.devicePixelRatio || 1);
     var wrapW = canvas.parentElement ? canvas.parentElement.clientWidth : 360;
-    var css = Math.min(440, Math.max(220, wrapW || 320));
+    var cap = Math.min(460, Math.max(200, window.innerHeight * 0.6));
+    var css = Math.max(180, Math.min(cap, wrapW || 320));
     canvas.style.width = css + 'px';
     canvas.style.height = css + 'px';
     canvas.width = Math.round(css * dpr);
@@ -673,6 +688,13 @@
 
   function updateStatusUI() {
     var hasBoard = !!state.board;
+    if (els.solveStateHint) {
+      if (state.busy) els.solveStateHint.textContent = state.busy;
+      else if (hasBoard && state.solution && state.solveRes && state.solveRes.status === 'unique') els.solveStateHint.textContent = '已自动识别并求解';
+      else if (hasBoard && !state.reliable) els.solveStateHint.textContent = '识别结果可能有误，可在下方手动修正';
+      else if (hasBoard) els.solveStateHint.textContent = '识别已完成';
+      else els.solveStateHint.textContent = '识别完成后会自动求解';
+    }
     if (hasBoard) {
       var counts = countCells();
       var active = 0;
@@ -680,7 +702,7 @@
       els.sizePill.textContent = '棋盘 ' + state.n + ' × ' + state.n;
       els.regionPill.textContent = '区域 ' + active + ' / ' + state.n;
       els.regionPill.className = 'pill ' + (active === state.n ? 'ok' : 'warn');
-      els.confPill.textContent = '识别置信度 ' + state.confidence + '%';
+      els.confPill.textContent = '置信度 ' + state.confidence + '%';
       els.confPill.className = 'pill ' + (state.confidence >= 50 ? '' : 'warn');
     } else {
       els.sizePill.textContent = '棋盘 —';
@@ -892,8 +914,8 @@
 
   // ---------- solving ----------
 
-  function solveCurrent() {
-    if (!state.board || state.busy) return;
+  function computeSolution() {
+    if (!state.board) return;
     var res;
     try {
       res = S.solve(state.board, { limit: 2 });
@@ -902,6 +924,32 @@
     }
     state.solveRes = res;
     state.solution = res.solutions && res.solutions.length ? res.solutions[0].slice() : null;
+  }
+
+  /**
+   * When recognition is reliable, solve immediately so the user does not have
+   * to verify the board or press a button; only open the correction panel when
+   * the result is uncertain.
+   */
+  function maybeAutoSolve() {
+    if (!state.board) return;
+    if (state.reliable) {
+      computeSolution();
+      var st = state.solveRes && state.solveRes.status;
+      if (st === 'none' || st === 'invalid' || st === 'timeout' || st === 'multiple') {
+        if (els.editDetails) els.editDetails.open = true;
+      }
+    } else if (els.editDetails) {
+      els.editDetails.open = true;
+    }
+  }
+
+  function solveCurrent() {
+    if (!state.board || state.busy) return;
+    computeSolution();
+    if (state.solveRes && state.solveRes.status === 'unique' && els.editDetails) {
+      els.editDetails.open = false;
+    }
     renderAll();
     if (!els.result.hidden) {
       try {
@@ -945,6 +993,7 @@
     }
     els.resultStatus.textContent = text;
     els.resultStatus.className = 'result-status' + (tone ? ' ' + tone : '');
+    els.result.className = 'result' + (tone === 'warn' ? ' is-warn' : tone === 'error' ? ' is-error' : '');
 
     els.coordList.innerHTML = '';
     var hasCoords = !!(state.solution && (res.status === 'unique' || res.status === 'multiple' || res.status === 'timeout'));
@@ -1024,6 +1073,7 @@
     state.solution = null;
     state.solveRes = null;
     setTool('paint');
+    maybeAutoSolve();
     renderAll();
   }
 

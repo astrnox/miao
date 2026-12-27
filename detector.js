@@ -219,7 +219,7 @@
     }
     var warnings = [];
     var ratio2 = bbox.w / bbox.h;
-    if (ratio2 < 0.82 || ratio2 > 1.22) {
+    if (ratio2 < 0.75 || ratio2 > 1.33) {
       warnings.push('识别到的棋盘不是正方形（宽高比 ' + ratio2.toFixed(2) + '），可手动框选棋盘');
     }
     return { ok: true, bbox: bbox, warnings: warnings, components: comps.length };
@@ -1108,8 +1108,12 @@
         mode: base.mode,
         dilationRadius: radii[i]
       };
-      if (loc.warnings && loc.warnings.length) res.reliable = false;
       var exact = res.regionCount === res.n;
+      var strongGrid = !!(base.grid && base.grid.source && exact && base.avgConf >= 0.8);
+      if (loc.warnings && loc.warnings.length) {
+        if (strongGrid) res.warnings = (base.warnings || []).slice();
+        else res.reliable = false;
+      }
       var minSide = Math.min(b.w, b.h);
       var squareFrac = (minSide * minSide) / imgArea;
       var aspectPenalty = (Math.abs(b.w - b.h) / Math.max(b.w, b.h)) * 5000;
