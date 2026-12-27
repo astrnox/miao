@@ -147,6 +147,10 @@
   // ---------- setup ----------
 
   function init() {
+    if (window.MeowdokuAndroid) {
+      var apkLink = document.getElementById('webOnlyApk');
+      if (apkLink) apkLink.hidden = true;
+    }
     if (els.previewDetails) {
       els.previewDetails.open = window.innerWidth >= 900;
       els.previewDetails.addEventListener('toggle', function () {
@@ -1052,6 +1056,15 @@
         els.copyBtn.textContent = '复制坐标';
       }, 1500);
     };
+    if (window.MeowdokuAndroid && typeof window.MeowdokuAndroid.copyText === 'function') {
+      try {
+        window.MeowdokuAndroid.copyText(text);
+        done();
+        return;
+      } catch (e) {
+        /* fall through to web clipboard */
+      }
+    }
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(done).catch(function () {
         fallbackCopy(text);
@@ -1110,6 +1123,14 @@
       var col = state.solution[r];
       if (col === undefined || col < 0 || col >= state.n) continue;
       drawCat(ctx, rect.x + (col + 0.5) * cw, rect.y + (r + 0.5) * ch, Math.min(cw, ch) * 0.66);
+    }
+    if (window.MeowdokuAndroid && typeof window.MeowdokuAndroid.saveImage === 'function') {
+      try {
+        window.MeowdokuAndroid.saveImage(c.toDataURL('image/png'));
+        return;
+      } catch (e) {
+        /* fall through to browser download */
+      }
     }
     c.toBlob(function (blob) {
       if (!blob) return;

@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#F5F0E6">
+  <title>Meowdoku 解答器</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='10' fill='%232F6B5E'/%3E%3Cpath d='M12 20 L10 8 L20 15 Q24 13.5 28 15 L38 8 L36 20 Q40 24 39 30 Q37 40 24 40 Q11 40 9 30 Q8 24 12 20 Z' fill='%23F7F3EA'/%3E%3Ccircle cx='19' cy='27' r='2.4' fill='%232F6B5E'/%3E%3Ccircle cx='29' cy='27' r='2.4' fill='%232F6B5E'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css?v=20261227b">
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 48 48" width="26" height="26" fill="none">
+            <path d="M12 20 L10 8 L20 15 Q24 13.5 28 15 L38 8 L36 20 Q40 24 39 30 Q37 40 24 40 Q11 40 9 30 Q8 24 12 20 Z" fill="currentColor"/>
+            <circle cx="19" cy="27" r="2.4" fill="#2F6B5E"/>
+            <circle cx="29" cy="27" r="2.4" fill="#2F6B5E"/>
+            <path d="M22 32 Q24 34 26 32" stroke="#2F6B5E" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <div>
+          <h1>Meowdoku 解答器</h1>
+          <p class="tagline">上传题图，自动识别棋盘与彩色区域并给出猫的位置。</p>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section id="uploadSection" class="card upload-card">
+        <label class="dropzone" id="dropzone" for="fileInput" tabindex="0" role="button" aria-label="上传 Meowdoku 题目截图">
+          <span class="upload-icon" aria-hidden="true">
+            <svg viewBox="0 0 48 48" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M24 32 V12"/>
+              <path d="M16 20 L24 12 L32 20"/>
+              <path d="M8 32 V36 Q8 40 12 40 H36 Q40 40 40 36 V32"/>
+            </svg>
+          </span>
+          <span class="drop-title">上传 Meowdoku 截图</span>
+          <span class="drop-sub">点击选择、拖拽到页面，或直接粘贴 · 自动识别任意棋盘大小</span>
+          <span class="drop-cta">选择图片</span>
+          <input id="fileInput" type="file" accept="image/*" hidden>
+        </label>
+        <p id="uploadError" class="notice error" hidden></p>
+      </section>
+
+      <section id="workspace" class="workspace" hidden>
+        <div class="workspace-head">
+          <div class="meta-line">
+            <span class="pill" id="sizePill">棋盘 —</span>
+            <span class="pill" id="regionPill">区域 —</span>
+            <span class="pill" id="confPill">置信度 —</span>
+          </div>
+          <button type="button" id="changeImageBtn" class="btn ghost small">更换图片</button>
+        </div>
+
+        <p class="notice" id="notice" hidden></p>
+
+        <div class="workspace-grid">
+          <section class="card solve-card">
+            <div class="card-head">
+              <h2>解答</h2>
+              <span class="hint" id="solveStateHint">识别完成后会自动求解</span>
+            </div>
+
+            <div class="board-wrap">
+              <canvas id="boardCanvas" aria-label="识别结果棋盘，可点击涂改区域"></canvas>
+            </div>
+
+            <div class="result" id="result" hidden>
+              <div class="result-head">
+                <div class="result-status" id="resultStatus"></div>
+                <div class="result-actions">
+                  <button type="button" id="copyBtn" class="btn ghost small" hidden>复制坐标</button>
+                  <button type="button" id="downloadBtn" class="btn ghost small" disabled>下载解答图</button>
+                </div>
+              </div>
+              <div class="coord-list" id="coordList"></div>
+            </div>
+
+            <details class="fold" id="editDetails">
+              <summary>识别有误？手动修正</summary>
+              <div class="fold-body">
+                <div class="field-row">
+                  <label class="field">
+                    <span class="field-label">棋盘大小</span>
+                    <span class="size-input-wrap">
+                      <input id="sizeInput" type="number" min="2" step="1" inputmode="numeric" placeholder="自动" aria-label="棋盘边长，留空自动识别">
+                      <span class="size-unit">× N</span>
+                    </span>
+                  </label>
+                  <button type="button" id="redetectBtn" class="btn ghost">重新采样</button>
+                </div>
+                <p class="hint field-hint">留空自动识别；填数字按该边长重新采样。</p>
+
+                <div class="tool-row">
+                  <button type="button" id="cropBtn" class="btn ghost" aria-pressed="false">框选棋盘范围</button>
+                  <span class="hint" id="toolHint">识别不准时，可在原图上拖拽框出棋盘</span>
+                </div>
+
+                <div class="palette-block">
+                  <div class="palette-head">
+                    <span class="field-label">区域调色板</span>
+                    <button type="button" id="addRegionBtn" class="btn ghost small">＋ 新增区域</button>
+                  </div>
+                  <div class="palette" id="palette"></div>
+                  <p class="hint">选一个区域后，点击或拖动棋盘格即可改归属；被涂空的区域会自动移除。</p>
+                </div>
+
+                <div class="solve-row">
+                  <button type="button" id="solveBtn" class="btn primary">应用修改并求解</button>
+                  <button type="button" id="resetEditsBtn" class="btn ghost" disabled>还原自动识别</button>
+                </div>
+              </div>
+            </details>
+          </section>
+
+          <details class="card preview-card" id="previewDetails">
+            <summary>原图预览</summary>
+            <div class="preview-body">
+              <div class="canvas-wrap" id="originalWrap">
+                <canvas id="originalCanvas"></canvas>
+              </div>
+              <p class="hint" id="previewHint">网格为自动识别出的棋盘边界；求解结果会标在原图上。</p>
+            </div>
+          </details>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <span>每行、每列、每个彩色区域各恰好一只猫，任意两只猫不能相邻（含对角）。</span>
+      <span class="foot-link" id="webOnlyApk"> · <a href="Meowdoku-1.0.apk">下载 Android 安装包</a></span>
+    </footer>
+  </div>
+
+  <script src="solver.js?v=20261227b"></script>
+  <script src="detector.js?v=20261227b"></script>
+  <script src="app.js?v=20261227b"></script>
+</body>
+</html>

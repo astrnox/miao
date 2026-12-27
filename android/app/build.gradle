@@ -1,0 +1,39 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'io.github.astrnox.miao'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'io.github.astrnox.miao'
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+// Keep the bundled pages in sync with the website in the repository root.
+def syncWebAssets = tasks.register('syncWebAssets', Copy) {
+    from(rootProject.projectDir.parentFile) {
+        include 'index.html', 'styles.css', 'app.js', 'solver.js', 'detector.js'
+    }
+    into layout.projectDirectory.dir('src/main/assets/www')
+}
+
+tasks.matching { it.name == 'preBuild' }.configureEach {
+    dependsOn syncWebAssets
+}
