@@ -703,7 +703,7 @@
       els.regionPill.textContent = '区域 ' + active + ' / ' + state.n;
       els.regionPill.className = 'pill ' + (active === state.n ? 'ok' : 'warn');
       els.confPill.textContent = '置信度 ' + state.confidence + '%';
-      els.confPill.className = 'pill ' + (state.confidence >= 50 ? '' : 'warn');
+      els.confPill.className = 'pill ' + (state.reliable || state.confidence >= 50 ? '' : 'warn');
     } else {
       els.sizePill.textContent = '棋盘 —';
       els.regionPill.textContent = '区域 —';
@@ -733,7 +733,7 @@
             state.n + '。可以「新增区域」拆分，或选一个区域后涂抹其他格子来合并。'
         );
       }
-      if (state.avgConf && state.avgConf < 0.5) {
+      if (!state.reliable && state.avgConf && state.avgConf < 0.5) {
         msgs.push('颜色识别置信度偏低（' + Math.round(state.avgConf * 100) + '%），请对照原图校对区域。');
       }
       for (var w = 0; w < state.detectWarnings.length; w++) msgs.push(state.detectWarnings[w]);
@@ -936,12 +936,20 @@
     if (state.reliable) {
       computeSolution();
       var st = state.solveRes && state.solveRes.status;
-      if (st === 'none' || st === 'invalid' || st === 'timeout' || st === 'multiple') {
-        if (els.editDetails) els.editDetails.open = true;
-      }
-    } else if (els.editDetails) {
-      els.editDetails.open = true;
+      if (st !== 'unique' && els.editDetails) els.editDetails.open = true;
+      return;
     }
+    // Even if a soft warning was raised, an exact region count plus a unique
+    // solution is strong enough to show the answer straight away.
+    if (activeRegionCount() === state.n) {
+      computeSolution();
+      if (state.solveRes && state.solveRes.status === 'unique') {
+        state.reliable = true;
+        state.detectWarnings = [];
+        return;
+      }
+    }
+    if (els.editDetails) els.editDetails.open = true;
   }
 
   function solveCurrent() {
