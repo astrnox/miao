@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>关系鉴定书 · 你与橙子</title>
+<style>
+  :root{
+    --paper:#F3EDE2; --card:#FBF8F1; --ink:#211F1B; --muted:#6E675C;
+    --line:#D9D0C0; --line-strong:#B9AE9B;
+    --red:#B8432F; --red-soft:#F2DCD6;
+    --teal:#2F625B; --teal-soft:#DCE8E3;
+    --amber:#C9864F; --amber-soft:#F3E2D3;
+    --her:#D2875C; --you:#2F625B;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--paper); color:var(--ink);
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Source Han Sans SC",system-ui,sans-serif;
+    font-size:16px; line-height:1.85; -webkit-font-smoothing:antialiased;
+  }
+  body::before{
+    content:""; position:fixed; inset:0; pointer-events:none; opacity:.5; z-index:0;
+    background-image:radial-gradient(rgba(120,100,70,.07) 1px, transparent 1px);
+    background-size:4px 4px;
+  }
+  .page{position:relative; z-index:1; max-width:1080px; margin:0 auto; padding:0 22px 90px}
+  h1,h2,h3,.serif{font-family:"Songti SC","Noto Serif CJK SC","Source Han Serif SC","STSong","SimSun",serif}
+  p{margin:0 0 12px}
+  strong{font-weight:700}
+  em{font-style:normal}
+  .muted{color:var(--muted)}
+  .small{font-size:13.5px}
+  .topbar{position:sticky; top:0; z-index:10; background:rgba(243,237,226,.93); backdrop-filter:blur(10px); border-bottom:1px solid var(--line)}
+  .topbar nav{max-width:1080px; margin:0 auto; padding:10px 22px; display:flex; gap:18px; overflow-x:auto; font-size:12.5px; letter-spacing:.06em; scrollbar-width:none}
+  .topbar nav::-webkit-scrollbar{display:none}
+  .topbar a{color:var(--muted); text-decoration:none; white-space:nowrap}
+  .topbar a:hover{color:var(--red)}
+  .topbar .brand{color:var(--ink); font-weight:700; margin-right:auto; letter-spacing:.12em; font-family:Georgia,serif; white-space:nowrap; flex:0 0 auto}
+
+  /* ---------- cover ---------- */
+  .cover{
+    position:relative; margin-top:24px; padding:34px 38px 30px; overflow:hidden;
+    background:linear-gradient(160deg,#FCF9F2 0%,#F5EEE1 62%,#F0E7D8 100%);
+    border:1px solid var(--line); border-radius:22px;
+    box-shadow:0 22px 60px rgba(74,58,36,.10);
+  }
+  .cover::after{content:""; position:absolute; inset:11px; border:1px solid rgba(162,142,106,.30); border-radius:15px; pointer-events:none}
+  .cover-top{display:flex; justify-content:space-between; gap:12px; font-family:Georgia,"Times New Roman",serif; font-size:11.5px; letter-spacing:.16em; color:var(--muted); text-transform:uppercase}
+  .conf{color:var(--red)}
+  .eyebrow{margin:44px 0 6px; font-family:Georgia,serif; font-size:12px; letter-spacing:.22em; color:var(--red)}
+  .cover h1{font-size:clamp(46px,8vw,78px); line-height:1.05; margin:0 0 14px; letter-spacing:.06em; font-weight:700}
+  .cover .subtitle{font-size:17px; color:#4A443A; margin:0 0 26px; max-width:620px}
+  .meta-grid{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1px; background:var(--line); border:1px solid var(--line); border-radius:12px; overflow:hidden; max-width:760px}
+  .meta-cell{background:rgba(252,249,243,.9); padding:12px 14px}
+  .meta-cell span{display:block; font-size:11px; letter-spacing:.12em; color:var(--muted); margin-bottom:2px}
+  .meta-cell b{font-size:14px; font-weight:600}
+  .stamp{
+    position:absolute; right:44px; top:84px; width:152px; height:152px; border:3px solid var(--red); border-radius:50%;
+    color:var(--red); display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center;
+    transform:rotate(9deg); opacity:.86; font-family:"Songti SC",serif; line-height:1.25;
+    box-shadow:inset 0 0 0 6px rgba(184,67,47,.07);
+  }
+  .stamp .grade{font-size:28px; font-weight:700; letter-spacing:.06em}
+  .stamp .desc{font-size:12.5px; letter-spacing:.08em}
+  .stamp .date{font-family:Georgia,serif; font-size:9.5px; letter-spacing:.06em; margin-top:3px; white-space:nowrap}
+  .stamp::before{content:""; position:absolute; inset:8px; border:1px solid rgba(184,67,47,.55); border-radius:50%}
+  .verdict-banner{position:relative; z-index:1; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-top:30px}
+  .vb{background:rgba(255,253,248,.78); border:1px solid var(--line); border-radius:12px; padding:14px 16px}
+  .vb span{display:block; font-size:11px; letter-spacing:.14em; color:var(--muted); margin-bottom:4px}
+  .vb strong{display:block; font-size:18px; font-family:"Songti SC",serif; line-height:1.4}
+  .vb em{display:block; font-style:normal; font-size:12.5px; color:var(--muted); margin-top:3px}
+
+  /* ---------- sections ---------- */
+  section{margin-top:56px; scroll-margin-top:64px}
+  .sec-head{display:flex; align-items:baseline; gap:14px; border-bottom:1px solid var(--line-strong); padding-bottom:10px; margin-bottom:22px}
+  .sec-num{font-family:Georgia,serif; color:var(--red); font-size:13px; letter-spacing:.18em}
+  .sec-head h2{font-size:clamp(24px,4vw,31px); margin:0; letter-spacing:.04em}
+  .sec-head .en{margin-left:auto; font-family:Georgia,serif; font-size:11px; color:var(--muted); letter-spacing:.14em; text-transform:uppercase; white-space:nowrap}
+  .lead{font-size:18px; line-height:1.9; color:#38332B; margin-bottom:22px}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:22px 24px}
+  .grid-2{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px}
+  .grid-3{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px}
+  .grid-4{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px}
+
+  .findings{counter-reset:f; display:grid; gap:12px}
+  .finding{position:relative; background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:18px 20px 16px 66px}
+  .finding::before{counter-increment:f; content:counter(f,decimal-leading-zero); position:absolute; left:20px; top:17px; font-family:Georgia,serif; font-size:22px; color:var(--red); letter-spacing:.02em}
+  .finding h3{font-size:18px; margin:0 0 4px}
+  .finding p{margin:0; font-size:14.5px; color:#3B362E}
+  .pullquote{margin:22px 0 0; padding:18px 22px; border-left:3px solid var(--red); background:linear-gradient(90deg,rgba(184,67,47,.07),rgba(184,67,47,0)); font-family:"Songti SC",serif; font-size:19px; line-height:1.8}
+
+  /* stat cards */
+  .stat{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px}
+  .stat .num{font-family:Georgia,serif; font-size:28px; line-height:1.15; letter-spacing:.01em}
+  .stat .num small{font-size:14px; color:var(--muted); margin-left:2px}
+  .stat .lab{font-size:12.5px; color:var(--muted); margin-top:2px; line-height:1.5}
+
+  figure{margin:0; background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:18px 20px 14px}
+  figure h3{font-size:16px; margin:0 0 2px}
+  figure .cap{font-size:12.5px; color:var(--muted); margin:0 0 10px}
+  svg{display:block; width:100%; height:auto}
+  .chart-note{font-size:12px; color:var(--muted); margin-top:8px; line-height:1.6}
+
+  /* profile */
+  .profile{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:24px 24px 18px; position:relative; overflow:hidden}
+  .profile::before{content:""; position:absolute; left:0; top:0; width:100%; height:4px}
+  .profile.her::before{background:var(--her)}
+  .profile.you::before{background:var(--you)}
+  .p-head{display:flex; align-items:center; gap:12px; margin-bottom:6px}
+  .avatar{width:44px; height:44px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-family:"Songti SC",serif; font-size:19px; color:#fff; flex:0 0 auto}
+  .avatar.her{background:var(--her)}
+  .avatar.you{background:var(--you)}
+  .p-head h3{font-size:21px; margin:0}
+  .p-head .role{font-size:12.5px; color:var(--muted); display:block; font-family:"PingFang SC",sans-serif; letter-spacing:.03em}
+  .tags{display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 14px}
+  .tag{font-size:12px; padding:3px 9px; border-radius:999px; border:1px solid var(--line); color:#514A3E; background:#FFFDF7}
+  .profile h4{font-family:"Songti SC",serif; font-size:15px; margin:16px 0 6px; letter-spacing:.03em; display:flex; align-items:center; gap:8px}
+  .profile h4::before{content:""; width:6px; height:6px; background:var(--red); border-radius:50%; display:inline-block}
+  .profile ul{margin:0 0 8px; padding-left:18px; font-size:14.5px; color:#3B362E}
+  .profile li{margin-bottom:5px}
+  .quote{background:#FFFDF8; border:1px solid var(--line); border-left:4px solid var(--line-strong); border-radius:10px; padding:9px 13px; margin:10px 0; font-size:14px; color:#3A352D; line-height:1.75}
+  .quote.her{border-left-color:var(--her)}
+  .quote.you{border-left-color:var(--you)}
+  .quote .who{font-size:11.5px; color:var(--muted); letter-spacing:.05em; margin-right:6px}
+  .callout{margin-top:16px; background:rgba(47,98,91,.06); border:1px dashed rgba(47,98,91,.35); border-radius:12px; padding:14px 18px; font-size:14.5px}
+  .callout.red{background:rgba(184,67,47,.055); border-color:rgba(184,67,47,.35)}
+  .callout h4{margin:0 0 6px; font-family:"Songti SC",serif; font-size:16px}
+  .callout p:last-child{margin-bottom:0}
+
+  /* radar + scores */
+  .dyn{display:grid; grid-template-columns:1.05fr .95fr; gap:16px; align-items:stretch}
+  .score-list{display:grid; gap:12px; align-content:center}
+  .score .top{display:flex; justify-content:space-between; align-items:baseline; font-size:13.5px; margin-bottom:4px}
+  .score .top b{font-family:"Songti SC",serif; font-size:15px}
+  .score .top span{font-family:Georgia,serif; color:var(--muted); font-size:12.5px}
+  .score .track{height:8px; background:#E9E1D4; border-radius:999px; overflow:hidden}
+  .score .fill{height:100%; border-radius:999px; background:linear-gradient(90deg,var(--teal),#4C847B)}
+  .score.warn .fill{background:linear-gradient(90deg,var(--red),#D0705B)}
+  .score .note{font-size:12px; color:var(--muted); margin-top:3px}
+
+  /* pair bars */
+  .pair{display:grid; grid-template-columns:150px 1fr; gap:12px; align-items:center; padding:9px 0; border-bottom:1px dashed var(--line)}
+  .pair:last-child{border-bottom:0}
+  .pair-label{font-size:13.5px; color:#3B362E; line-height:1.4}
+  .pair-label small{display:block; color:var(--muted); font-size:11.5px}
+  .bars{display:flex; flex-direction:column; gap:5px}
+  .barline{display:grid; grid-template-columns:42px 1fr 64px; align-items:center; gap:8px; font-size:11.5px; color:var(--muted)}
+  .track{height:10px; border-radius:999px; background:#EAE3D7; overflow:hidden}
+  .fill{height:100%; border-radius:999px}
+  .fill.her{background:var(--her)}
+  .fill.you{background:var(--you)}
+  .val{text-align:right; font-family:Georgia,serif; color:#3B362E; font-size:12px}
+
+  /* scenario */
+  .scenario{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:18px}
+  .scenario .code{font-family:Georgia,serif; color:var(--red); font-size:12px; letter-spacing:.14em}
+  .scenario h3{font-size:17px; margin:2px 0 6px}
+  .scenario p{font-size:13.8px; margin:0; color:#3B362E}
+  .scenario .fit{display:inline-block; margin-top:10px; font-size:11.5px; padding:2px 8px; border-radius:999px; background:var(--teal-soft); color:var(--teal)}
+  .scenario .fit.mid{background:var(--amber-soft); color:#8A5A2B}
+  .scenario .fit.low{background:var(--red-soft); color:var(--red)}
+
+  /* certificate */
+  .cert{position:relative; background:linear-gradient(165deg,#FFFDF7,#F8F1E4); border:2px solid var(--line-strong); border-radius:18px; padding:30px 32px; box-shadow:0 14px 40px rgba(74,58,36,.08); overflow:hidden}
+  .cert::before{content:""; position:absolute; inset:8px; border:1px solid rgba(160,140,105,.35); border-radius:12px; pointer-events:none}
+  .cert-top{display:flex; justify-content:space-between; gap:12px; align-items:flex-start}
+  .cert h3{font-size:26px; margin:0 0 4px; letter-spacing:.08em}
+  .cert .no{font-family:Georgia,serif; font-size:11px; letter-spacing:.14em; color:var(--muted)}
+  .cert .big-grade{font-family:Georgia,serif; font-size:64px; line-height:1; color:var(--red); letter-spacing:.02em}
+  .cert .big-grade small{font-size:16px; color:var(--muted); font-family:"PingFang SC",sans-serif; letter-spacing:.04em; vertical-align:middle; margin-left:6px}
+  .cert-grid{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 22px; margin:16px 0 14px; font-size:14px}
+  .cert-grid div{display:flex; justify-content:space-between; gap:14px; border-bottom:1px dashed var(--line); padding:6px 0}
+  .cert-grid span{color:var(--muted)}
+  .cert-grid b{font-weight:600; text-align:right}
+  .cert p{font-size:15px; color:#332E27; margin:0 0 10px}
+  .cert .minded{margin-top:14px; padding:12px 16px; background:rgba(184,67,47,.06); border-left:3px solid var(--red); font-family:"Songti SC",serif; font-size:15.5px}
+  .seal{position:absolute; right:30px; bottom:22px; width:92px; height:92px; border:2px solid var(--red); border-radius:50%; display:flex; align-items:center; justify-content:center; text-align:center; color:var(--red); font-family:"Songti SC",serif; font-size:12px; line-height:1.35; transform:rotate(-12deg); opacity:.72}
+  .seal::before{content:""; position:absolute; inset:5px; border:1px solid rgba(184,67,47,.5); border-radius:50%}
+
+  /* timeline */
+  .tl{position:relative; padding-left:30px}
+  .tl::before{content:""; position:absolute; left:8px; top:8px; bottom:8px; width:1px; background:var(--line-strong)}
+  .tl-item{position:relative; margin-bottom:22px}
+  .tl-item::before{content:""; position:absolute; left:-26px; top:9px; width:9px; height:9px; border-radius:50%; background:var(--red); box-shadow:0 0 0 4px var(--paper)}
+  .tl-date{font-family:Georgia,serif; font-size:11.5px; letter-spacing:.1em; color:var(--red); margin-bottom:2px}
+  .tl-item h3{font-size:17px; margin:0 0 4px}
+  .tl-item p{font-size:14px; margin:0 0 6px; color:#3B362E}
+
+  /* risk */
+  .risk{background:var(--card); border:1px solid var(--line); border-left:4px solid var(--line-strong); border-radius:12px; padding:18px 20px}
+  .risk.high{border-left-color:var(--red)}
+  .risk.mid{border-left-color:var(--amber)}
+  .risk.low{border-left-color:var(--teal)}
+  .risk-head{display:flex; align-items:center; gap:8px; margin-bottom:6px; flex-wrap:wrap}
+  .risk-head h3{font-size:17px; margin:0}
+  .chip{font-size:11px; padding:2px 8px; border-radius:999px; letter-spacing:.06em; font-weight:600}
+  .chip.high{background:var(--red-soft); color:var(--red)}
+  .chip.mid{background:var(--amber-soft); color:#8A5A2B}
+  .chip.low{background:var(--teal-soft); color:var(--teal)}
+  .risk p{font-size:14px; margin:0 0 8px; color:#3B362E}
+  .risk ul{margin:0 0 6px; padding-left:18px; font-size:14px; color:#3B362E}
+  .risk li{margin-bottom:4px}
+  .risk .do{margin-top:8px; font-size:13.5px; background:rgba(47,98,91,.06); border-radius:8px; padding:10px 12px}
+  .risk .do b{color:var(--teal)}
+  .resources{display:flex; flex-wrap:wrap; gap:8px; margin-top:10px}
+  .resource{font-size:12.5px; padding:5px 10px; border:1px solid var(--line); border-radius:8px; background:#FFFDF8}
+  .resource b{font-family:Georgia,serif; color:var(--red); margin-right:4px}
+
+  /* advice */
+  .advice{display:grid; gap:12px; counter-reset:a}
+  .adv{position:relative; background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:18px 22px 16px 68px}
+  .adv::before{counter-increment:a; content:counter(a,decimal-leading-zero); position:absolute; left:20px; top:17px; font-family:Georgia,serif; font-size:22px; color:var(--red)}
+  .adv h3{font-size:18px; margin:0 0 5px}
+  .adv p{font-size:14.3px; margin:0 0 6px; color:#3B362E}
+  .adv .how{font-size:13.5px; color:#4B453A; background:#F6F0E4; border-radius:8px; padding:8px 12px; margin-top:6px}
+  .adv .how b{color:var(--teal)}
+  .three{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-top:16px}
+  .three .card{padding:16px 18px}
+  .three h3{font-size:16px; margin:0 0 4px}
+  .three p{font-size:13.5px; margin:0; color:#3B362E}
+  .templates{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-top:16px}
+  .tpl{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 18px}
+  .tpl .scene{font-size:11.5px; letter-spacing:.08em; color:var(--red); margin-bottom:4px}
+  .tpl h3{font-size:15.5px; margin:0 0 8px}
+  .tpl p{font-size:13.5px; margin:0; color:#3B362E; line-height:1.8; background:#FFFDF8; border-radius:8px; padding:9px 11px; border:1px solid var(--line)}
+  .closing{margin-top:28px; padding:26px 30px; border-radius:18px; background:linear-gradient(135deg,#2F625B,#234A45); color:#F7F3EA; font-family:"Songti SC",serif; font-size:19px; line-height:1.9}
+  .closing small{display:block; font-family:"PingFang SC",sans-serif; font-size:12px; letter-spacing:.08em; opacity:.7; margin-bottom:8px}
+
+  /* appendix */
+  .appendix{font-size:13px; color:var(--muted); line-height:1.8}
+  .appendix h3{font-size:15px; color:var(--ink); margin:14px 0 4px}
+  .appendix ul{margin:0 0 8px; padding-left:18px}
+  footer{margin-top:44px; padding-top:16px; border-top:1px solid var(--line); display:flex; justify-content:space-between; gap:14px; flex-wrap:wrap; font-size:11.5px; color:var(--muted); letter-spacing:.06em; font-family:Georgia,serif}
+
+  @media (max-width: 820px){
+    .page{padding:0 14px 70px}
+    .cover{padding:26px 20px 22px}
+    .topbar nav{padding:8px 14px; gap:14px; font-size:12px}
+    .topbar .brand{display:none}
+    .sec-head .en{display:none}
+    .cover-top{font-size:9px; letter-spacing:.08em; gap:8px}
+    .meta-cell{padding:10px 11px}
+    .meta-cell b{font-size:12.5px; line-height:1.5}
+    .stamp{position:static; margin:16px 4px 0 auto; width:112px; height:112px; transform:rotate(6deg); align-self:flex-end}
+    .stamp .grade{font-size:23px}
+    .stamp .desc{font-size:10.5px}
+    .stamp .date{font-size:8.5px}
+    .verdict-banner{grid-template-columns:1fr}
+    .meta-grid{grid-template-columns:1fr 1fr}
+    .grid-2,.grid-3,.grid-4,.dyn,.templates,.three{grid-template-columns:1fr}
+    .cert{padding:24px 20px}
+    .cert-grid{grid-template-columns:1fr}
+    .seal{position:static; margin-top:14px; transform:rotate(-6deg)}
+    .cert-top{flex-direction:column}
+    .finding,.adv{padding-left:56px}
+  }
+  @media print{
+    body{background:#fff}
+    body::before,.topbar{display:none}
+    .page{max-width:none; padding:0}
+    section{break-inside:avoid-page; margin-top:34px}
+    .card,.cover,.cert,figure,.profile,.risk,.adv,.finding{box-shadow:none}
+    .closing{background:#EEE7DA; color:#211F1B}
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <nav>
+    <span class="brand">DOSSIER / QQ-1228</span>
+    <a href="#summary">一页结论</a>
+    <a href="#data">数据底稿</a>
+    <a href="#profiles">双方画像</a>
+    <a href="#dynamics">关系动力学</a>
+    <a href="#verdict">关系鉴定</a>
+    <a href="#moments">关键时刻</a>
+    <a href="#risks">风险边界</a>
+    <a href="#advice">建议与模板</a>
+    <a href="#appendix">方法与隐私</a>
+  </nav>
+</div>
+
+<main class="page">
+
+  <!-- ================= COVER ================= -->
+  <header class="cover">
+    <div class="cover-top">
+      <span class="conf">CONFIDENTIAL · 仅限本人查看</span>
+      <span>FILE NO. QQ-2026-1228</span>
+    </div>
+    <p class="eyebrow">RELATIONSHIP ASSESSMENT / 关系档案</p>
+    <h1>关系鉴定书</h1>
+    <p class="subtitle">关于你与橙子的 1,309 条消息、598 天，和一个叫 “minded” 的幸运字符。</p>
+
+    <div class="meta-grid">
+      <div class="meta-cell"><span>委托鉴定人</span><b>你（astrnox）</b></div>
+      <div class="meta-cell"><span>鉴定对象</span><b>你 × 橙子（初三同学）</b></div>
+      <div class="meta-cell"><span>样本区间</span><b>2026.12.09 – 12.28</b></div>
+      <div class="meta-cell"><span>样本规模</span><b>17 张长截图 · 1,309 条消息</b></div>
+      <div class="meta-cell"><span>平台侧数据</span><b>598 天好友 · 2,548 密友值</b></div>
+      <div class="meta-cell"><span>报告日期</span><b>2026.12.28</b></div>
+    </div>
+
+    <div class="stamp">
+      <span class="grade">S 级</span>
+      <span class="desc">灵魂知己</span>
+      <span class="date">已鉴定 · 2026.12.28</span>
+    </div>
+
+    <div class="verdict-banner">
+      <div class="vb">
+        <span>综合关系等级</span>
+        <strong>S · minded</strong>
+        <em>志同道合，一个眼神就心有灵犀</em>
+      </div>
+      <div class="vb">
+        <span>关系状态</span>
+        <strong>友达以上 · 恋人未满</strong>
+        <em>双向好感信号明显，尚未明牌</em>
+      </div>
+      <div class="vb">
+        <span>核心建议</span>
+        <strong>先稳节奏，再谈定义</strong>
+        <em>安全、睡眠与边界优先</em>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= 01 SUMMARY ================= -->
+  <section id="summary">
+    <div class="sec-head">
+      <span class="sec-num">01</span>
+      <h2>一页结论</h2>
+      <span class="en">Executive Summary</span>
+    </div>
+    <p class="lead">如果只看结论：<strong>你们不是普通同学。你们是彼此在高压生活里，少数能说真话的人。</strong>这段关系的浓度远超“聊得来的老同学”，但它暂时还不是一段被定义的恋爱——它更像一颗已经发光、却没人去按开关的灯。</p>
+
+    <div class="findings">
+      <div class="finding">
+        <h3>双向投入几乎对等，但表达方式正好相反</h3>
+        <p>你们一共有 673 个发言轮次：她 337 轮，你 336 轮，几乎一人一半。差别在“每轮怎么说”：她发 803 条（602 条文字 + 201 条图片/表情），你发 506 条（395 条文字 + 111 条图片/表情）；她一轮平均连发 2.38 条，你 1.51 条；她每条平均 7.3 个字，你 12.0 个字；你引用她的话 53 次，她引用你 13 次。她负责把话变多，你负责把话记深。</p>
+      </div>
+      <div class="finding">
+        <h3>关系的燃料是“共同记忆 + 深夜自我暴露”</h3>
+        <p>她能准确说出你初三物理课打瞌睡被点名、薄荷糖的口味、道法大题几乎全对；你能说出她画过的火影和“满穗”、她送你的那张画、她爸曾把她挤到水里。更关键的是，你们交换过最脆弱的部分：她的自卑、父母争吵、初中时的轻生念头；你的孤独、学业压力、初一时的失控体验。这种交换，普通朋友做不到。</p>
+      </div>
+      <div class="finding">
+        <h3>好感信号是双向的，但双方都留了“朋友”这层安全垫</h3>
+        <p>她说“那是不是联系不到你了”“没事反正我一直在”“我很闲”，会追问你约的是“新朋友还是旧朋友”；你说“我觉得你很好呀，至少我应该忘不掉”，主动约她出来，把邮箱留给她。可当关系要被命名时，你们用的词都是“朋友”。所以最准确的定位不是“情侣”，也不是“普通朋友”，而是<strong>“恋人未满的 S 级知己”</strong>。</p>
+      </div>
+      <div class="finding">
+        <h3>你更像“安全基地”，她更像“情绪雷达”</h3>
+        <p>她主动表达、主动关心、主动确认你还在不在；你负责记得、规划、提醒和兜底。这很互补，但也造成一个隐蔽的不对称：<strong>你掌握节奏（时间、学业、是否“闭关”），她掌握情绪浓度（更主动、更依赖）</strong>。你一句“可能最近不太行了”，在她那里会被放大很多倍。</p>
+      </div>
+      <div class="finding">
+        <h3>真正要处理的不是“喜不喜欢”，而是四件很现实的事</h3>
+        <p>第一，作息：63% 的消息发生在 22:00–06:00，12/25 深夜 155 分钟发了 790 条，随后两个人都病了。第二，情绪过载：你们几乎是彼此唯一的出口。第三，现实节奏：你要高考/想转国际班，她时间多、迷茫、怕被丢下。第四，校园安全：她身边那位带刀同学，不是普通的吐槽，是需要大人介入的安全事件。</p>
+      </div>
+    </div>
+
+    <div class="pullquote">她怕你走，你怕她难过；两个人都没有说破，但都已经把对方放进了自己的日常。</div>
+  </section>
+
+  <!-- ================= 02 DATA ================= -->
+  <section id="data">
+    <div class="sec-head">
+      <span class="sec-num">02</span>
+      <h2>数据底稿</h2>
+      <span class="en">The Numbers</span>
+    </div>
+    <p class="lead">先把感觉放一边，看看这段对话在数据里长什么样。</p>
+
+    <div class="grid-3" style="margin-bottom:14px">
+      <div class="stat"><div class="num">1,309<small>条</small></div><div class="lab">样本内消息总数（997 文字 / 312 图片·表情·emoji）</div></div>
+      <div class="stat"><div class="num">63<small>%</small></div><div class="lab">消息发生在 22:00–06:00 之间（828 条）</div></div>
+      <div class="stat"><div class="num">337<small> : </small>336</div><div class="lab">对话轮次（橙子 : 你），几乎完全对半</div></div>
+      <div class="stat"><div class="num">790<small>条</small></div><div class="lab">12/25 23:31–12/26 02:06，155 分钟内发出</div></div>
+      <div class="stat"><div class="num">598<small>天</small></div><div class="lab">成为好友的天数（平台数据）</div></div>
+      <div class="stat"><div class="num">2,548<small>分</small></div><div class="lab">密友值；互动标识 2/27；幸运字符 minded</div></div>
+    </div>
+
+    <div class="grid-2">
+      <figure>
+        <h3>每日消息量</h3>
+        <p class="cap">12/26 一天贡献了 793 条，占全部的 61%。</p>
+        <div id="chart-daily"></div>
+        <p class="chart-note">12/09 仅 2 条（她主动问你“现在在哪上学”）；12/28 为截图当日的零散消息。</p>
+      </figure>
+      <figure>
+        <h3>一天里的发言分布</h3>
+        <p class="cap">0 点是全天最热闹的时刻：379 条。</p>
+        <div id="chart-hour"></div>
+        <p class="chart-note">红色为 22:00–05:59 的深夜时段；14 点的 64 条来自周六下午的连续分享，17–19 点是晚饭后的稳定高峰。</p>
+      </figure>
+    </div>
+
+    <figure style="margin-top:16px">
+      <h3>两种说话方式</h3>
+      <p class="cap">同样的对话，她贡献“密度”，你贡献“长度”和“引用”。</p>
+      <div class="grid-2" style="gap:26px">
+        <div>
+          <div class="pair">
+            <div class="pair-label">消息总量<small>条</small></div>
+            <div class="bars">
+              <div class="barline"><span>橙子</span><div class="track"><div class="fill her" style="width:100%"></div></div><span class="val">803</span></div>
+              <div class="barline"><span>你</span><div class="track"><div class="fill you" style="width:63%"></div></div><span class="val">506</span></div>
+            </div>
+          </div>
+          <div class="pair">
+            <div class="pair-label">文字消息<small>条</small></div>
+            <div class="bars">
+              <div class="barline"><span>橙子</span><div class="track"><div class="fill her" style="width:100%"></div></div><span class="val">602</span></div>
+              <div class="barline"><span>你</span><div class="track"><div class="fill you" style="width:66%"></div></div><span class="val">395</span></div>
+            </div>
+          </div>
+          <div class="pair">
+            <div class="pair-label">图片 / 表情 / emoji<small>条</small></div>
+            <div class="bars">
+              <div class="barline"><span>橙子</span><div class="track"><div class="fill her" style="width:100%"></div></div><span class="val">201</span></div>
+              <div class="barline"><span>你</span><div class="track"><div class="fill you" style="width:55%"></div></div><span class="val">111</span></div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="pair">
+            <div class="pair-label">每条字数<small>文字消息平均</small></div>
+            <div class="bars">
+              <div class="barline"><span>橙子</span><div class="track"><div class="fill her" style="width:61%"></div></div><span class="val">7.3</span></div>
+              <div class="barline"><span>你</span><div class="track"><div class="fill you" style="width:100%"></div></div><span class="val">12.0</span></div>
+            </div>
+          </div>
+          <div class="pair">
+            <div class="pair-label">每轮连发<small>同一人连续消息</small></div>
+            <div class="bars">
+              <div class="barline"><span>橙子</span><div class="track"><div class="fill her" style="width:100%"></div></div><span class="val">2.38</span></div>
+              <div class="barline"><span>你</span><div class="track"><div class="fill you" style="width:63%"></div></div><span class="val">1.51</span></div>
+            </div>
+          </div>
+          <div class="pair">
+            <div class="pair-label">引用对方的话<small>次</small></div>
+            <div class="bars">
+              <div class="barline"><span>橙子</span><div class="track"><div class="fill her" style="width:24%"></div></div><span class="val">13</span></div>
+              <div class="barline"><span>你</span><div class="track"><div class="fill you" style="width:100%"></div></div><span class="val">54</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="chart-note">统计口径：以截图 OCR 结果为准；图片/表情包含表情包、图片消息与纯 emoji；你引用的 54 次里有 53 次引用的是她的话；字数含引用原文，因此“每条字数”只用于同口径对比。</p>
+    </figure>
+  </section>
+
+  <!-- ================= 03 PROFILES ================= -->
+  <section id="profiles">
+    <div class="sec-head">
+      <span class="sec-num">03</span>
+      <h2>双方画像</h2>
+      <span class="en">Two Portraits</span>
+    </div>
+    <p class="lead">同一段对话里，你们其实在用两种不同的语言说“我在意你”。</p>
+
+    <div class="grid-2">
+      <div class="profile you">
+        <div class="p-head">
+          <div class="avatar you">你</div>
+          <div><h3>你（astrnox）</h3><span class="role">理性照顾者 · 记忆档案馆 · 解决问题型</span></div>
+        </div>
+        <div class="tags">
+          <span class="tag">记得细节</span><span class="tag">习惯引用逐条回</span><span class="tag">爱给建议</span><span class="tag">报喜不报忧</span><span class="tag">外冷内热</span>
+        </div>
+
+        <h4>你在关系里的样子</h4>
+        <ul>
+          <li><strong>记忆型深情：</strong>你记得她送你的画、她的画被你说“比火影好”、她爸把她挤到水里、她道法大题几乎全对、她喜欢柚子味薄荷糖。</li>
+          <li><strong>行动型照顾：</strong>她说班里有人带刀，你连续提醒“离他远点”“还是小心点”；她说头晕、可能发烧，你让她量体温、早点睡；她说父母吵架，你问“怎么了”，让她说下去。</li>
+          <li><strong>高投入回应：</strong>你引用她的话 54 次，逐条接住她的梗、问题和情绪——这在聊天里是非常稀缺的注意力。</li>
+          <li><strong>资源型分享：</strong>YOASOBI、HiFi 耳机、音游、烤鸭、键盘、AI 工具与论坛，你习惯用“我发现了什么好东西”来表达亲近。</li>
+        </ul>
+
+        <div class="quote you"><span class="who">你 · 12/26 00:11</span>“我觉得你很好呀，至少我应该忘不掉。”</div>
+        <div class="quote you"><span class="who">你 · 12/26 00:16</span>“其实你大可不必想那些事，不用自卑。”</div>
+
+        <h4>你藏在后半句里的压力</h4>
+        <ul>
+          <li>“表面很多，真正交心的一个也没有。”“这种孤独很奇怪。”</li>
+          <li>“别人都进步得很快，我在往后跑。”“最近压力比较大，感觉明天就要高考了。”</li>
+          <li>你提到初一时“觉得爸妈要搞我，甚至还有幻觉”；也提到学校曾发生极端事件、放学走夜路会害怕。</li>
+        </ul>
+
+        <h4>需要留意</h4>
+        <ul>
+          <li>她讲情绪时，你容易切到“解决方案”或“我的经验”。她说“我爸妈又吵架了”，你第一反应是“我都是躲起来”——不是敷衍，但那一刻她更需要“先被接住”。</li>
+          <li>你忙起来会直接消失。交手机、被没收、上课，这些你控制不了，但“提前说一声”可以控制。</li>
+          <li>你太能扛了。你给她的安慰很足，给自己的很少。</li>
+        </ul>
+      </div>
+
+      <div class="profile her">
+        <div class="p-head">
+          <div class="avatar her">橙</div>
+          <div><h3>橙子</h3><span class="role">高敏感表达者 · 情绪供给者 · 自嘲式幽默</span></div>
+        </div>
+        <div class="tags">
+          <span class="tag">短句连发</span><span class="tag">表情包大户</span><span class="tag">共情力强</span><span class="tag">自我评价低</span><span class="tag">怕被丢下</span>
+        </div>
+
+        <h4>她在关系里的样子</h4>
+        <ul>
+          <li><strong>高密度表达：</strong>803 条消息，其中 201 条是图片/表情/emoji；习惯一件事拆成好几条说，单轮平均 2.38 条；会发语音，也会用“我趣”“纳尼”“好可爱”“捏”把气氛变轻。</li>
+          <li><strong>主动关心：</strong>“你也要好好休息好吧”“你困了就睡吧”“你多穿点啊”“你加油”；还认真夸你“你初中成绩很好呀…反正我觉得你挺厉害的”。</li>
+          <li><strong>记得住：</strong>你初三物理课打瞌睡被点名、你带薄荷糖、你给过她黑色包装的辣糖、她嫌辣拒绝了——她连你忘了的事都记得。</li>
+          <li><strong>主动暴露脆弱：</strong>“我话其实很多，但是我怕她们嫌我烦”“我倒是希望忘掉我就好了”“我爸妈又吵架了…我该怎么办”。</li>
+        </ul>
+
+        <div class="quote her"><span class="who">橙子 · 12/26 00:31</span>“那是不是联系不到你了？”</div>
+        <div class="quote her"><span class="who">橙子 · 12/26 00:31</span>“没事反正我一直在。”“我很闲。”</div>
+
+        <h4>她没说出口的不安</h4>
+        <ul>
+          <li><strong>自我价值感低：</strong>“我存在感本来就不高吧”“也不是什么特别重要的人”“难道我不无聊？”</li>
+          <li><strong>家庭支持弱：</strong>父母又吵架、不喜欢爸爸、父亲长期玩游戏看小说、父女交流少；她坦白初中时有过轻生念头，后来说现在好多了，但并没有完全走出来。</li>
+          <li><strong>对未来的迷茫：</strong>职校实训要学绘图、钳工、车工，她说这个专业“对女生不是特别友好”“前途很迷茫”。</li>
+          <li><strong>对分离高度敏感：</strong>你提“闭关”，她第一反应是“那是不是联系不到你了”；你约她出去，她会追问约你的人“是新朋友还是旧朋友”。</li>
+        </ul>
+
+        <h4>需要留意</h4>
+        <ul>
+          <li>她把自己的很多情绪都放到你这里。你接得住时，她是被托住的；你突然忙起来，她会先怪自己。</li>
+          <li>“我很闲”“我一直在”听起来很甜，但长期等于她把自己放在“等你有空”的位置——这会消耗她。</li>
+          <li>她嘴上大大咧咧，实际对“被嫌烦”“被忘记”非常敏感。</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="callout">
+      <h4>两种“爱的语言”</h4>
+      <p><strong>她的语言：</strong>情绪、分享、表情包、陪伴、反复确认“你还在吗”。<br><strong>你的语言：</strong>记得、建议、计划、提醒、兜底、把好东西留给她。<br>翻译对了，是“你懂我”；翻译错了，就是“你怎么只讲道理”和“你怎么这么黏人”。</p>
+    </div>
+  </section>
+
+  <!-- ================= 04 DYNAMICS ================= -->
+  <section id="dynamics">
+    <div class="sec-head">
+      <span class="sec-num">04</span>
+      <h2>关系动力学</h2>
+      <span class="en">How It Works</span>
+    </div>
+    <p class="lead">把六个维度放在一起看，这段关系的形状就很清楚了：<strong>信任和默契接近满分，清晰度和可持续性明显偏低。</strong></p>
+
+    <div class="dyn">
+      <figure>
+        <h3>关系雷达</h3>
+        <p class="cap">分数为基于聊天证据的主观评估，满分 10。</p>
+        <div id="chart-radar"></div>
+      </figure>
+      <div class="score-list">
+        <div class="score">
+          <div class="top"><b>信任与坦诚</b><span>9.3 / 10</span></div>
+          <div class="track"><div class="fill" style="width:93%"></div></div>
+          <div class="note">连“初中的轻生念头”“初一的幻觉”都能说出口，这不是普通朋友的信息层级。</div>
+        </div>
+        <div class="score">
+          <div class="top"><b>共同记忆与默契</b><span>9.5 / 10</span></div>
+          <div class="track"><div class="fill" style="width:95%"></div></div>
+          <div class="note">双向记得初三的细节：物理课、薄荷糖、画、道法大题、她爸的事。</div>
+        </div>
+        <div class="score">
+          <div class="top"><b>情绪支持</b><span>8.8 / 10</span></div>
+          <div class="track"><div class="fill" style="width:88%"></div></div>
+          <div class="note">双方都愿意接住对方；扣分在她情绪时刻你偶尔切到“讲道理/讲自己”。</div>
+        </div>
+        <div class="score">
+          <div class="top"><b>双向投入</b><span>9.0 / 10</span></div>
+          <div class="track"><div class="fill" style="width:90%"></div></div>
+          <div class="note">337:336 轮，几乎对半；她发得更多，你记得更深、约得更主动。</div>
+        </div>
+        <div class="score warn">
+          <div class="top"><b>关系清晰度</b><span>5.0 / 10</span></div>
+          <div class="track"><div class="fill" style="width:50%"></div></div>
+          <div class="note">双方都用“朋友”留安全垫；没有明牌，也没有绑定专属关系。</div>
+        </div>
+        <div class="score warn">
+          <div class="top"><b>可持续性与边界</b><span>5.5 / 10</span></div>
+          <div class="track"><div class="fill" style="width:55%"></div></div>
+          <div class="note">63% 在深夜；彼此是唯一出口；你即将闭关；她的环境还有安全风险。</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-top:16px">
+      <div class="card">
+        <h3>谁更主动？</h3>
+        <p class="small muted" style="margin-bottom:10px">不是“谁更喜欢谁”，而是“谁在哪个方向更主动”。</p>
+        <p style="font-size:14.3px;margin-bottom:8px"><strong>她更主动的：</strong>开启情感话题（孤独、家庭、童年、害怕）；表达关心与夸奖；分享日常；确认你还在不在；明确说“我一直在”。</p>
+        <p style="font-size:14.3px;margin-bottom:8px"><strong>你更主动的：</strong>约见面；给联系方式；推荐资源；提醒安全；规划“寒假”；引用回复；记住她的细节。</p>
+        <p style="font-size:14.3px;margin:0"><strong>几乎持平的：</strong>对话轮次（337:336）；主动开启新话题的能力；对彼此生活的提问；说“谢谢”和“晚安”的自然程度。</p>
+      </div>
+      <div class="card">
+        <h3>关系里的不对称</h3>
+        <p style="font-size:14.3px"><strong>你手里握着“节奏”：</strong>你有没有手机、要不要上课、什么时候闭关、寒假能不能出来，基本由你的时间表决定。</p>
+        <p style="font-size:14.3px"><strong>她手里握着“浓度”：</strong>她发得更多、更主动、更依赖，也更怕你突然消失。</p>
+        <p style="font-size:14.3px;margin-bottom:0">这不是谁高谁低，而是一种责任：<strong>你的“突然消失”会被她解读成“我不重要”；你的“可预期”会被她当成“我很重要”。</strong></p>
+      </div>
+    </div>
+
+    <h3 class="serif" style="font-size:21px;margin:30px 0 10px">三种可能的剧本</h3>
+    <div class="grid-3">
+      <div class="scenario">
+        <div class="code">SCENARIO A</div>
+        <h3>长期知己</h3>
+        <p>各自成长，彼此兜底。你们像“minded”的解释那样：志同道合，一辈子能有多少个知己，一个眼神就心有灵犀。不急着命名，也不轻易走散。</p>
+        <span class="fit">最稳 · 概率最高</span>
+      </div>
+      <div class="scenario">
+        <div class="code">SCENARIO B</div>
+        <h3>双向暗恋，自然升级</h3>
+        <p>她的信号已经很明显，你也说了“忘不掉”。寒假见面、白天相处、稳定的联系节奏，是把“依赖”与“喜欢”分开的关键。时机成熟，关系可以自然往前走。</p>
+        <span class="fit mid">有可能 · 需要线下验证</span>
+      </div>
+      <div class="scenario">
+        <div class="code">SCENARIO C</div>
+        <h3>情绪依赖失衡</h3>
+        <p>你越来越忙，她越来越不安；你能给的回应越来越短，她反复确认；最后两个人都累，觉得“好像变了”。这是处理不好时最容易滑向的方向。</p>
+        <span class="fit low">要避免 · 现在就能预防</span>
+      </div>
+    </div>
+    <p class="small muted" style="margin-top:10px">目前的关系更像 <strong>A + B 的叠加态</strong>：既有长期知己的深度，也有未戳破的好感；C 不是现状，而是风险。</p>
+
+    <div class="grid-2" style="margin-top:16px">
+      <div class="card">
+        <h3>她喜不喜欢你？</h3>
+        <p class="small muted">先看证据，再看结论。</p>
+        <p style="font-size:14px"><strong>指向“不止普通朋友”的信号：</strong>“那是不是联系不到你了”；“没事反正我一直在”；“我很闲”；记得你初三的所有细节；反复夸你“挺厉害的”；追问约你的人“新朋友还是旧朋友”；愿意寒假出来；深夜主动分享最脆弱的事。</p>
+        <p style="font-size:14px"><strong>不能确定的部分：</strong>她从没对你说过“喜欢你”；她也没有主动把关系往恋人的方向命名；她可能只是把你当成孤独里唯一的安全港，而“安全港”与“恋爱”在行为上很像。</p>
+        <p style="font-size:14.3px;margin-bottom:0"><strong>结论：</strong>高概率对你有超越普通朋友的好感与依赖；但“恋爱喜欢”和“唯一安全港”目前还分不开，需要时间与线下相处来验证。</p>
+      </div>
+      <div class="card">
+        <h3>你喜不喜欢她？</h3>
+        <p class="small muted">你问她喜不喜欢你之前，先问自己。</p>
+        <p style="font-size:14px"><strong>指向“很在意”的信号：</strong>记得她的画和她的家庭细节；主动约她出来；说“至少我应该忘不掉”；把邮箱留给她；一有空就找她；提醒她远离危险。</p>
+        <p style="font-size:14px"><strong>还没准备好的部分：</strong>你总把关系叫“朋友”；你更擅长给建议而不是给情绪；你即将闭关，时间不由自己；你可能也怕“现在谈了会影响高考”。</p>
+        <p style="font-size:14px"><strong>三个自问：</strong>如果她明天和别人在一起，你的第一反应是什么？你愿意为她调整多少时间（不是牺牲睡眠）？你想要的是“有人懂你”，还是“和她共度未来”？</p>
+        <p style="font-size:14px;margin-bottom:0"><strong>结论：</strong>你在意她，且这份在意已经超出“普通同学”；但你还没决定要不要把它变成一段承诺。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 05 VERDICT ================= -->
+  <section id="verdict">
+    <div class="sec-head">
+      <span class="sec-num">05</span>
+      <h2>关系鉴定</h2>
+      <span class="en">The Verdict</span>
+    </div>
+
+    <div class="cert">
+      <div class="cert-top">
+        <div>
+          <h3>关系鉴定结论</h3>
+          <div class="no">CERTIFICATE NO. QQ-2026-1228 · 2026.12.28</div>
+        </div>
+        <div class="big-grade">S<small>级 · minded</small></div>
+      </div>
+      <div class="cert-grid">
+        <div><span>鉴定对象</span><b>你 × 橙子</b></div>
+        <div><span>关系类型</span><b>高信任知己 / 恋人未满</b></div>
+        <div><span>信任指数</span><b>9.3 / 10</b></div>
+        <div><span>双向好感信号</span><b>强（未明牌）</b></div>
+        <div><span>关系清晰度</span><b>5.0 / 10</b></div>
+        <div><span>当前可持续性</span><b>5.5 / 10</b></div>
+      </div>
+      <p><strong>你们的关系不是“暧昧不清”，而是“深沉但未命名”。</strong>它的地基非常好：共同记忆、彼此信任、双向照顾、愿意暴露脆弱。它的问题也很清楚：没有明确的节奏和边界，靠深夜和即时回应维持浓度；一旦现实节奏变快，就容易让更依赖的一方不安。</p>
+      <p><strong>恋爱指向：</strong>双方都有超出普通朋友的好感与在意，但都没有把话说到最后一步。她更外显、更依赖、更怕失去；你更含蓄、更理性、更掌握节奏。现阶段不建议用“她到底喜不喜欢我”来逼一个答案——更值得问的是：“我们能不能把这段关系，放进一个两个人都舒服、也都撑得住的节奏里？”</p>
+      <div class="minded">“minded” · 意为志同道合，一辈子能有多少个知己，一个眼神就心有灵犀。<br><span class="small muted">—— 你们 QQ 幸运字符库里的解释</span></div>
+      <div class="seal">鉴定专用章<br>2026.12.28</div>
+    </div>
+    <p class="small muted" style="margin-top:10px">本鉴定不是判决书，只是把你们已经发生的事认真读了一遍。分数是主观评估，用于帮助你理解结构，而不是给你或她贴标签。</p>
+  </section>
+
+  <!-- ================= 06 MOMENTS ================= -->
+  <section id="moments">
+    <div class="sec-head">
+      <span class="sec-num">06</span>
+      <h2>关键时刻</h2>
+      <span class="en">Seven Moments</span>
+    </div>
+    <p class="lead">如果把 1,309 条消息压缩成七个瞬间，会是这些。</p>
+
+    <div class="tl">
+      <div class="tl-item">
+        <div class="tl-date">12/09 19:31 → 12/20 12:16</div>
+        <h3>“突然想问一下你现在在哪上学”</h3>
+        <p>她问出这句话后，你隔了 11 天才在 12/20 中午认真回答，还顺带告诉她“今天我们 70 周年校庆”。她回“不错”。关系的底色就是这样：先知道对方在哪里，再聊别的。</p>
+      </div>
+      <div class="tl-item">
+        <div class="tl-date">12/25 · 17:33</div>
+        <h3>她出门捡夹子，手冻成“烂生姜”</h3>
+        <p>你问“有什么推荐的歌吗”，她一边出门一边回你，从周杰伦聊到同桌捣乱。那天你推荐了 YOASOBI，她后来回“这个确实可以”。你们开始从“聊得开心”进入“分享喜好”。</p>
+      </div>
+      <div class="tl-item">
+        <div class="tl-date">12/25 23:31 – 12/26 02:06</div>
+        <h3>155 分钟，790 条消息</h3>
+        <p>从猫、游戏、火影、三角洲，聊到她班里那位带刀同学、初中的轻生念头、未来迷茫；再到寒假邀约、邮箱、“反正我一直在”。这一夜，关系从“聊得来”变成了“交心”。</p>
+        <div class="quote her"><span class="who">橙子</span>初中时曾有过轻生念头；那时候在学校也没什么朋友。</div>
+        <div class="quote you"><span class="who">你</span>“至少你现在好多了。”“会越来越好的。”</div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-date">12/26 · 00:11 – 00:13</div>
+        <h3>全篇最重要的一次确认</h3>
+        <p>她说“我倒是希望忘掉我就好了，也不是什么特别重要的人”。你引用她的话，回了一句：“我觉得你很好呀，至少我应该忘不掉。”她又引用了你的话，回：“我记得。”</p>
+        <div class="quote her"><span class="who">橙子</span>“我记得。那时候我特别困。”</div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-date">12/26 · 00:31</div>
+        <h3>“那是不是联系不到你了”</h3>
+        <p>你说“我还要闭关”“可能最近不太行了”。她问：“那是不是联系不到你了？”你说自己有个邮箱，把邮箱留给了她。她回：“没事反正我一直在。”“我很闲。”</p>
+        <div class="quote you"><span class="who">你</span>“这个应该一两周会看一次。”</div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-date">12/26 · 18:36 – 18:45</div>
+        <h3>“我爸妈又吵架了…我该怎么办”</h3>
+        <p>她刚回家，说喉咙痛、可能感冒了，又说父母吵架。你没有急着评判，问了句“怎么了”，听她讲“从小到大我都不喜欢我爸”。后来她反过来叮嘱你：“你多穿点啊。”</p>
+      </div>
+      <div class="tl-item">
+        <div class="tl-date">12/27 · 21:15 – 21:50</div>
+        <h3>烤鸭、键盘、宿舍和火影</h3>
+        <p>你分享爸爸给的烤鸭和新键盘，她分享宿舍和教室；你问“你们女生在宿舍都会干什么”，她答“玩火影忍者”。不聊沉重话题的夜晚，你们也能好好待在一起。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 07 RISKS ================= -->
+  <section id="risks">
+    <div class="sec-head">
+      <span class="sec-num">07</span>
+      <h2>风险与边界</h2>
+      <span class="en">What Needs Care</span>
+    </div>
+    <p class="lead">这部分最重要。关系再好，也要先把安全、睡眠和边界放回桌面上。</p>
+
+    <div class="grid-2">
+      <div class="risk high">
+        <div class="risk-head"><h3>校园安全：她提到的带刀同学</h3><span class="chip high">优先处理</span></div>
+        <p>这不是普通吐槽。她说同班一位男生长期带刀（两把小刀、一把约 20 厘米的开刃大刀），曾持刀对着班主任，并扬言要伤害不喜欢的人、随后自伤；这个人坐她隔壁的隔壁，之前上课会莫名冲她笑、反复要求组乐队。学校已让该生去看心理医生，但很快会返校。</p>
+        <div class="do">
+          <b>她需要做的：</b>尽快（最好今晚）告诉父母，原话可以是“我同学带了三把刀来学校，其中一把开刃约 20 厘米，上周还拿刀对着班主任，他回来后我很害怕，需要你们和学校沟通”。<br>
+          <b>到校后：</b>第一时间告诉班主任/年级主任/宿管，明确要求换座位（远离他）、上下课结伴、宿舍锁门；把每次威胁的时间、原话、在场同学记下来。<br>
+          <b>绝对不要：</b>单独接触、刺激、围观、替老师“做工作”。若对方有即时危险行为，立刻离开并打 110。
+        </div>
+        <p class="small muted" style="margin-top:8px">你能做的：陪她演练这段话，帮她确认大人已经知道；但不要自己去对峙，也不要替她保密。</p>
+      </div>
+
+      <div class="risk high">
+        <div class="risk-head"><h3>心理压力与旧伤</h3><span class="chip high">优先关注</span></div>
+        <p>她坦白过初中时有过轻生念头，后来说现在好多了，但仍有自卑、家庭冲突、对分离的恐惧。你也提到初一曾觉得“爸妈要搞我，甚至还有幻觉”，现在压力大到“感觉明天就要高考了”，还会因学校极端事件而害怕走夜路。</p>
+        <div class="do">
+          <b>给她的支持：</b>先听、先共情，不急着讲道理；鼓励她把感受告诉可信任的大人（父母、班主任、心理老师）。如果她再次说“不想活”“消失就好了”“没意义”，或出现自伤、绝食、失联——<strong>立刻告诉可信任的成年人</strong>，必要时打 110/120。<br>
+          <b>给你的支持：</b>如果“被监视感”或幻觉再次出现，或你长期睡不好、心慌、情绪低落，请找学校心理老师或父母聊一次。这不是丢脸，也不是“你有病”，而是压力超载的信号。
+        </div>
+        <div class="resources">
+          <span class="resource"><b>12355</b>青少年服务台</span>
+          <span class="resource"><b>12356</b>心理援助热线</span>
+          <span class="resource"><b>110 / 120</b>紧急情况</span>
+        </div>
+        <p class="small muted" style="margin-top:8px">不要承诺“我永远不会告诉别人”。你可以说：“我会陪着你，但如果是危及生命的事，我不会替你保密，因为你比秘密重要。”</p>
+      </div>
+
+      <div class="risk mid">
+        <div class="risk-head"><h3>作息透支</h3><span class="chip mid">需要调整</span></div>
+        <p>63% 的消息在 22:00–06:00；12/25 深夜 155 分钟发 790 条，直到凌晨 2:06；随后两人都出现感冒/发烧症状，你因为感冒没去月考，她也头晕恶心。对你们这个阶段的身体与情绪来说，这是最直接的消耗。</p>
+        <div class="do"><b>做法：</b>设一个“熄灯线”（建议 23:30），到点只道晚安，不开新话题；长聊放到周末白天；考试前、生病时主动喊停。把“聊得久”换成“聊得稳”。</div>
+      </div>
+
+      <div class="risk mid">
+        <div class="risk-head"><h3>情绪单点依赖</h3><span class="chip mid">需要平衡</span></div>
+        <p>你们几乎是彼此唯一的“树洞”：她的家庭和校园压力、你的孤独和学业压力，都只对对方说。短期很暖，长期会让两个人都背不动，也让她对你的回应高度敏感。</p>
+        <div class="do"><b>做法：</b>你负责温暖，不负责当她的唯一咨询师。鼓励她和室友、同桌、可信任的长辈、学校心理老师建立连接；你也可以有自己的支持者。你们是彼此的重要他人，但不是彼此的全部。</div>
+      </div>
+
+      <div class="risk mid">
+        <div class="risk-head"><h3>节奏与轨道的差异</h3><span class="chip mid">需要沟通</span></div>
+        <p>你在高中，面临月考、晚自习、化学课、高考和“想转国际班”的压力，手机还会被收；她在职校，作业少、时间多，但前途迷茫、实训辛苦。她问“你要高考了吧”“那是不是联系不到你了”，说明她已经在预感到“你会越来越忙”。</p>
+        <div class="do"><b>做法：</b>别让她猜。闭关前给出具体、可执行的节奏（见建议 1）；不要用“我都是为你好”或“你应该努力”去教育她；她需要的不是被安排，而是被尊重、被邀请、被看见。</div>
+      </div>
+
+      <div class="risk low">
+        <div class="risk-head"><h3>联系渠道与隐私</h3><span class="chip low">可以马上做</span></div>
+        <p>你把邮箱留给她，但她那边“输入不了”，尝试最后没有成功；这件事悬空着。另外，聊天里出现了同学真名、邮箱、学校信息和具体安全事件，截图一旦外传，会影响很多人。</p>
+        <div class="do"><b>做法：</b>周末白天重新测试邮箱：让她先给你发一封“测试邮件”，你回复确认；加进联系人、检查垃圾箱；不行就换一种稳定方式（如约定每周固定 QQ 留言）。不要把原始截图发到公开群或平台；如果一定要分享，遮掉姓名、邮箱、学校、头像。</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 08 ADVICE ================= -->
+  <section id="advice">
+    <div class="sec-head">
+      <span class="sec-num">08</span>
+      <h2>建议与行动</h2>
+      <span class="en">What To Do Next</span>
+    </div>
+    <p class="lead">不需要一次做很多。先做“稳”的部分，好感才有地方生长。</p>
+
+    <div class="advice">
+      <div class="adv">
+        <h3>先建“可预期”，再谈“更亲密”</h3>
+        <p>对她来说，最伤的不是你忙，而是“不知道你什么时候会消失”。你手里有节奏权，就更要把节奏说清楚。</p>
+        <div class="how"><b>怎么做：</b>闭关/交手机前，和她定一个具体节奏：例如“每周六晚 9 点我上线 20 分钟；邮件我每两三天看一次；周一到周五基本不在线”。忙之前提前说“我接下来两小时上课/交手机，晚点回你”，而不是直接消失。承诺越具体，她越安心。</div>
+      </div>
+
+      <div class="adv">
+        <h3>先接情绪，再给方案</h3>
+        <p>你很会解决问题，这是优点；但她多数时候要的不是方案，是“有人站在我这边”。</p>
+        <div class="how"><b>三步法：</b>① 接住：“这听起来真的很难受/很吓人。”② 确认：“你现在安全吗？你想让我只是听着，还是想一起想办法？”③ 再建议：等她说“想听听你的想法”，再给建议。把“我都是躲起来”换成“换作是我也会慌，你现在最担心哪一部分？”</div>
+      </div>
+
+      <div class="adv">
+        <h3>给深夜聊天装一个“熄灯键”</h3>
+        <p>凌晨的真心话很动人，但凌晨的真心话也很容易变成第二天的感冒、头晕和焦虑。你们的身体已经替你们买过一次单了。</p>
+        <div class="how"><b>怎么做：</b>约定 23:30 为“晚安线”；到点由你先说“今天就到这儿，明天再聊，晚安”；如果她情绪很差，陪她到平静下来，但把长谈挪到第二天白天；考试周、生病时主动缩短。记住：秒回不是爱的证明，稳定才是。</div>
+      </div>
+
+      <div class="adv">
+        <h3>不急着定义关系，但别让她一直猜</h3>
+        <p>你们现在最舒服的位置，是“重要的知己 + 未明牌的好感”。不必马上逼出“在一起”或“只是朋友”，但可以用行动给她确定性：我会在、我会回、我不会突然消失。</p>
+        <div class="how"><b>如果你考虑表白：</b>选白天、平静、没有考试压力的时机；当面或认真语音，不用玩笑试探；用“我陈述”而不是“你回答”——“我想让你知道我很在意你，不需要你现在回答，无论怎样我都尊重你。”<br><b>如果你只想做朋友：</b>也请把边界说清楚：减少暧昧承诺（比如“我永远只对你这样”），避免深夜单独长聊到失控，别用“像情侣一样”的方式留住她。<br><b>先问自己：</b>如果她明天和别人在一起，你第一反应是什么？你愿意为她调整多少时间？你想要的是“被理解”，还是“和她有未来”？</div>
+      </div>
+
+      <div class="adv">
+        <h3>帮她把支持网织大，而不是成为她唯一的房间</h3>
+        <p>她需要的不止一个你。你需要的不止一个她。</p>
+        <div class="how"><b>怎么做：</b>鼓励她多和室友、同桌、班主任、学校心理老师、可信任的长辈说话；她提到父母吵架时，可以问“家里有没有一个你能说上话的大人？”；你自己的压力，也找一个现实中的成年人或朋友分担。你们可以继续做彼此最重要的树洞，但不要做唯一的出口。</div>
+      </div>
+
+      <div class="adv">
+        <h3>带刀同学的事：这周内必须让大人介入</h3>
+        <p>这不是“她太敏感”，也不是“忍一忍就过去了”。带刀、威胁老师、扬言伤人再自伤——任何一条都足以让学校和家长介入。</p>
+        <div class="how"><b>怎么做：</b>尽快让她告诉父母；到校后第一时间和班主任/年级主任/宿管面谈，明确提出：换座位远离他、上下课结伴、宿舍锁门、有任何新威胁立刻通知家长；保留记录；不要单独接触；遇即时危险打 110。你可以陪她整理话术、确认她真的说了，但不要自己去处理，也不要让她“别告诉大人”。</div>
+      </div>
+
+      <div class="adv">
+        <h3>夸具体、少评判；尊重她的路径与节奏</h3>
+        <p>她对自己的评价很低，但对你的一句肯定又非常当真。笼统的“你很棒”不如具体的“你画的围巾细节很可爱”。</p>
+        <div class="how"><b>怎么做：</b>多夸具体的事（“你记得我物理课被点名，我自己都忘了”）；少说“你应该”“你怎么不”；她选了职校、实训辛苦、对未来迷茫，不代表她比你低一等——不要用“你可以走美术”“你要努力”去替她规划，先问“你自己想试试什么？”</div>
+      </div>
+    </div>
+
+    <h3 class="serif" style="font-size:21px;margin:28px 0 10px">如果只做三件事</h3>
+    <div class="three">
+      <div class="card"><h3>这个周末，把邮箱测通</h3><p>让她先发一封测试邮件给你，你回复确认；加联系人、查垃圾箱；不行就换一种稳定方式，别让“联系”悬着。</p></div>
+      <div class="card"><h3>尽快，催她把带刀同学的事告诉父母</h3><p>不是“提醒一下”，而是确认她真的说了，并尽快找班主任要求换座位和保护。</p></div>
+      <div class="card"><h3>设一个 23:30 的“晚安闹钟”</h3><p>到点就停，不开新话题；把长聊移到白天。你们都需要睡眠，尤其你下周还要考试。</p></div>
+    </div>
+
+    <h3 class="serif" style="font-size:21px;margin:28px 0 10px">四段可以直接用的话</h3>
+    <div class="templates">
+      <div class="tpl">
+        <div class="scene">当她自卑 / 说自己不重要时</div>
+        <h3>把“记得”说出来</h3>
+        <p>“我不觉得你不重要。你记得我初三物理课被点名、记得我带过薄荷糖，连我自己都忘了的事你都记得——你在我这儿，从来不是‘不重要的人’。”</p>
+      </div>
+      <div class="tpl">
+        <div class="scene">当她家里吵架 / 说害怕时</div>
+        <h3>先接住，不急着讲道理</h3>
+        <p>“我在。这听起来真的很难受。你现在安全吗？你想让我只是听着，还是想一起想怎么办？不用马上好起来，我陪你待一会儿。”</p>
+      </div>
+      <div class="tpl">
+        <div class="scene">当你要闭关 / 交手机时</div>
+        <h3>给确定性，而不是空承诺</h3>
+        <p>“我接下来两周要闭关，手机平时不在身边，回得会慢，但我不是消失：每周六晚 9 点我会上线，邮件每两三天看一次。如果有危险或撑不住的事，第一时间找爸妈/老师，或打 12355，不要等我。”</p>
+      </div>
+      <div class="tpl">
+        <div class="scene">如果你决定表达心意</div>
+        <h3>低压力、留退路</h3>
+        <p>“我想认真跟你说一件事：从初三到现在，你一直是我很特别的人。我喜欢和你聊天，也在意你的感受。我不想给你压力，也不需要你现在回答；只是想让你知道，不管你怎么想，我都会尊重你。”</p>
+      </div>
+    </div>
+
+    <div class="closing">
+      <small>TO YOU, AT THE END</small>
+      你们最难得的，不是聊到凌晨两点，而是她记得你物理课打瞌睡，你记得她画过的画。把这份“记得”放进白天、放进可持续的节奏里，它才会长成真正稳的关系。
+    </div>
+  </section>
+
+  <!-- ================= APPENDIX ================= -->
+  <section id="appendix">
+    <div class="sec-head">
+      <span class="sec-num">09</span>
+      <h2>方法与隐私</h2>
+      <span class="en">Notes & Limits</span>
+    </div>
+    <div class="card appendix">
+      <h3>数据来源</h3>
+      <ul>
+        <li>17 张长截图，时间范围 2026.12.09 – 2026.12.28；共识别 1,309 条消息（橙子 803 条 / 你 506 条），其中文字 997 条、图片/表情/emoji 312 条。</li>
+        <li>另有 2 张平台页面截图：成为好友 598 天、密友值 2,548 分、幸运字符“minded”、互动标识 2/27、未绑定专属关系。</li>
+        <li>消息通过 OCR 识别并按头像/气泡位置归属；引用关系、语音转文字、时间戳均做了归一化；明显错字按上下文校正，未改变语义。</li>
+      </ul>
+      <h3>局限</h3>
+      <ul>
+        <li>样本只覆盖近几周，可能遗漏更早的聊天与线下相处；5 条语音未能识别；图片/表情仅按发送次数统计，未分析具体内容。</li>
+        <li>“轮次”“深夜占比”“每条字数”为近似统计；时间精确到分钟；关系分数是主观评估，不构成心理或医疗诊断。</li>
+        <li>聊天记录无法替代真实相处。一个人怎么发消息，和他/她在现实里怎么对你，可能一致，也可能不同。</li>
+      </ul>
+      <h3>隐私</h3>
+      <ul>
+        <li>本报告已隐去第三人姓名、邮箱、学校与具体头像；请勿转发原始截图。</li>
+        <li>如果你要给别人看，建议只截取“关系结构”与“建议”部分，并再次检查是否露出可识别信息。</li>
+      </ul>
+    </div>
+  </section>
+
+  <footer>
+    <span>RELATIONSHIP DOSSIER · QQ-2026-1228</span>
+    <span>Generated 2026.12.28 · For private reference only</span>
+  </footer>
+</main>
+
+<script>
+(function(){
+  const C = { her:'#D2875C', you:'#2F625B', red:'#B8432F', grid:'#DED5C6', label:'#6E675C', ink:'#211F1B', paper:'#FBF8F1' };
+
+  /* ------- daily stacked bar ------- */
+  function daily(){
+    const data = [
+      {d:'12/09', L:2, R:0}, {d:'12/20', L:26, R:20}, {d:'12/25', L:192, R:95},
+      {d:'12/26', L:486, R:307}, {d:'12/27', L:93, R:81}, {d:'12/28', L:4, R:3}
+    ];
+    const W=520,H=292, m={l:42,r:14,t:54,b:40};
+    const iw=W-m.l-m.r, ih=H-m.t-m.b, max=850;
+    let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="每日消息量堆叠柱状图">`;
+    [0,200,400,600,800].forEach(t=>{
+      const y=m.t+ih-(t/max)*ih;
+      s+=`<line x1="${m.l}" y1="${y}" x2="${W-m.r}" y2="${y}" stroke="${C.grid}" stroke-dasharray="3 4" stroke-width="1"/>`;
+      s+=`<text x="${m.l-8}" y="${y+4}" text-anchor="end" font-size="10" fill="${C.label}" font-family="Georgia,serif">${t}</text>`;
+    });
+    const bw=46, gap=iw/data.length;
+    data.forEach((d,i)=>{
+      const x=m.l+gap*i+(gap-bw)/2;
+      const hL=(d.L/max)*ih, hR=(d.R/max)*ih;
+      const yR=m.t+ih-hR, yL=yR-hL;
+      if(hR>0) s+=`<rect x="${x}" y="${yR}" width="${bw}" height="${hR}" fill="${C.you}" rx="2"/>`;
+      if(hL>0) s+=`<rect x="${x}" y="${yL}" width="${bw}" height="${hL}" fill="${C.her}" rx="2"/>`;
+      s+=`<text x="${x+bw/2}" y="${yL-7}" text-anchor="middle" font-size="11" fill="${C.ink}" font-family="Georgia,serif" font-weight="700">${d.L+d.R}</text>`;
+      s+=`<text x="${x+bw/2}" y="${H-18}" text-anchor="middle" font-size="10.5" fill="${C.label}">${d.d}</text>`;
+    });
+    // annotate 12/26
+    const xi=m.l+gap*3+gap/2;
+    const yTop=m.t+ih-(793/max)*ih;
+    s+=`<line x1="${xi}" y1="${yTop-24}" x2="${xi}" y2="${yTop-10}" stroke="${C.red}" stroke-width="1" stroke-dasharray="2 3" opacity=".55"/>`;
+    s+=`<text x="${xi}" y="16" text-anchor="middle" font-size="10.5" fill="${C.red}">12/26：793 条 · 61%</text>`;
+    // legend
+    s+=`<rect x="${W-122}" y="8" width="9" height="9" fill="${C.her}" rx="1"/><text x="${W-109}" y="16" font-size="10" fill="${C.label}">橙子</text>`;
+    s+=`<rect x="${W-72}" y="8" width="9" height="9" fill="${C.you}" rx="1"/><text x="${W-59}" y="16" font-size="10" fill="${C.label}">你</text>`;
+    s+=`</svg>`;
+    document.getElementById('chart-daily').innerHTML=s;
+  }
+
+  /* ------- hour bars ------- */
+  function hours(){
+    const h=[379,152,28,0,0,0,1,0,0,9,12,0,17,15,64,1,5,91,110,103,4,49,33,236];
+    const W=520,H=270, m={l:36,r:10,t:26,b:34};
+    const iw=W-m.l-m.r, ih=H-m.t-m.b, max=400;
+    let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="24小时发言分布柱状图">`;
+    [0,100,200,300,400].forEach(t=>{
+      const y=m.t+ih-(t/max)*ih;
+      s+=`<line x1="${m.l}" y1="${y}" x2="${W-m.r}" y2="${y}" stroke="${C.grid}" stroke-dasharray="3 4" stroke-width="1"/>`;
+      s+=`<text x="${m.l-7}" y="${y+4}" text-anchor="end" font-size="10" fill="${C.label}" font-family="Georgia,serif">${t}</text>`;
+    });
+    const gap=iw/24, bw=gap-3;
+    h.forEach((v,i)=>{
+      const x=m.l+gap*i+1.5;
+      const hh=(v/max)*ih, y=m.t+ih-hh;
+      const late=(i>=22||i<6);
+      if(v>0) s+=`<rect x="${x}" y="${y}" width="${bw}" height="${hh}" rx="2" fill="${late?C.red:C.you}" opacity="${late?0.88:0.78}"/>`;
+      if(i%3===0) s+=`<text x="${x+bw/2}" y="${H-14}" text-anchor="middle" font-size="10" fill="${C.label}" font-family="Georgia,serif">${i}</text>`;
+    });
+    s+=`<text x="${m.l+gap*0.5}" y="${m.t+ih-(379/max)*ih-6}" text-anchor="middle" font-size="10.5" fill="${C.red}" font-weight="700">379</text>`;
+    s+=`<rect x="${W-152}" y="10" width="9" height="9" fill="${C.red}" rx="1"/><text x="${W-139}" y="18" font-size="10" fill="${C.label}">22:00–05:59 深夜</text>`;
+    s+=`</svg>`;
+    document.getElementById('chart-hour').innerHTML=s;
+  }
+
+  /* ------- radar ------- */
+  function radar(){
+    const items=[
+      ['信任与坦诚',9.3],['共同记忆',9.5],['情绪支持',8.8],
+      ['双向投入',9.0],['关系清晰度',5.0],['可持续性',5.5]
+    ];
+    const W=440,H=372, cx=220, cy=172, r=106;
+    const n=items.length, ang=i=>(-90+i*360/n)*Math.PI/180;
+    const pt=(i,f)=>{const a=ang(i); return [cx+Math.cos(a)*r*f, cy+Math.sin(a)*r*f];};
+    let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="关系六维雷达图">`;
+    [0.25,0.5,0.75,1].forEach(f=>{
+      const pts=items.map((_,i)=>pt(i,f).join(',')).join(' ');
+      s+=`<polygon points="${pts}" fill="none" stroke="${C.grid}" stroke-width="1"/>`;
+    });
+    items.forEach((_,i)=>{
+      const [x,y]=pt(i,1);
+      s+=`<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="${C.grid}" stroke-width="1"/>`;
+    });
+    const poly=items.map((it,i)=>pt(i,it[1]/10).join(',')).join(' ');
+    s+=`<polygon points="${poly}" fill="rgba(47,98,91,.18)" stroke="${C.you}" stroke-width="1.8"/>`;
+    items.forEach((it,i)=>{
+      const [x,y]=pt(i,it[1]/10);
+      s+=`<circle cx="${x}" cy="${y}" r="3.2" fill="${C.red}"/>`;
+      const [lx,ly]=pt(i,1.22);
+      let anchor='middle';
+      if(Math.cos(ang(i))>0.35) anchor='start';
+      if(Math.cos(ang(i))<-0.35) anchor='end';
+      const dy=(Math.sin(ang(i))<-0.3)?-4:((Math.sin(ang(i))>0.3)?10:4);
+      s+=`<text x="${lx}" y="${ly+dy}" text-anchor="${anchor}" font-size="12" fill="${C.label}">${it[0]}</text>`;
+      s+=`<text x="${lx}" y="${ly+dy+13}" text-anchor="${anchor}" font-size="11.5" fill="${C.ink}" font-family="Georgia,serif" font-weight="700">${it[1].toFixed(1)}</text>`;
+    });
+    s+=`<text x="${cx}" y="${H-8}" text-anchor="middle" font-size="10.5" fill="${C.label}">外圈为 10 分 · 阴影为当前得分</text>`;
+    s+=`</svg>`;
+    document.getElementById('chart-radar').innerHTML=s;
+  }
+
+  daily(); hours(); radar();
+})();
+</script>
+</body>
+</html>
