@@ -229,6 +229,20 @@
   .closing{margin-top:28px; padding:26px 30px; border-radius:18px; background:linear-gradient(135deg,#2F625B,#234A45); color:#F7F3EA; font-family:"Songti SC",serif; font-size:19px; line-height:1.9}
   .closing small{display:block; font-family:"PingFang SC",sans-serif; font-size:12px; letter-spacing:.08em; opacity:.7; margin-bottom:8px}
 
+  /* futures & revisions */
+  .future{background:var(--card); border:1px solid var(--line); border-top:4px solid var(--line-strong); border-radius:var(--radius); padding:20px 22px}
+  .future.best{border-top-color:var(--teal)}
+  .future.likely{border-top-color:var(--amber)}
+  .future.cool{border-top-color:#8C9AA8}
+  .future.worst{border-top-color:var(--red)}
+  .future-head{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px}
+  .future h3{font-size:18px; margin:0}
+  .future p{font-size:14px; color:#3B362E; margin:0 0 8px}
+  .future .cond{font-size:13px; background:#F6F0E4; border-radius:8px; padding:8px 11px; margin-top:6px; color:#4B453A; line-height:1.75}
+  .future .cond b{color:var(--teal)}
+  .future.worst .cond b{color:var(--red)}
+  .revision{margin-top:14px; background:rgba(184,67,47,.055); border:1px dashed rgba(184,67,47,.35); border-radius:12px; padding:12px 18px; font-size:13.5px; color:#4B453A}
+  .revision b{color:var(--red)}
   /* appendix */
   .appendix{font-size:13px; color:var(--muted); line-height:1.8}
   .appendix h3{font-size:15px; color:var(--ink); margin:14px 0 4px}
@@ -280,6 +294,10 @@
     <a href="#moments">关键时刻</a>
     <a href="#risks">风险边界</a>
     <a href="#advice">建议与模板</a>
+    <a href="#reread">慢回</a>
+    <a href="#space">QQ空间</a>
+    <a href="#futures">三种走向</a>
+    <a href="#actions">行动优化</a>
     <a href="#appendix">方法与隐私</a>
   </nav>
 </div>
@@ -302,7 +320,7 @@
       <div class="meta-cell"><span>样本区间</span><b>2026.12.09 – 12.28</b></div>
       <div class="meta-cell"><span>样本规模</span><b>17 张长截图 · 1,309 条消息</b></div>
       <div class="meta-cell"><span>平台侧数据</span><b>598 天好友 · 2,548 密友值</b></div>
-      <div class="meta-cell"><span>报告日期</span><b>2026.12.28</b></div>
+      <div class="meta-cell"><span>报告日期</span><b>2026.12.28 · V2 修订</b></div>
     </div>
 
     <div class="stamp">
@@ -330,6 +348,10 @@
     </div>
   </header>
 
+  <div class="revision">
+    <b>V2 修订说明（2026.12.28）：</b>这次重读补上了三块——① 她“等一会才回”的场景原因；② QQ 空间“仅 3 天可见”的边界含义；③ 关系的最好 / 最坏 / 最大概率情景，以及优化后的行动清单。可直接跳到第 09–12 节。
+  </div>
+
   <!-- ================= 01 SUMMARY ================= -->
   <section id="summary">
     <div class="sec-head">
@@ -353,8 +375,8 @@
         <p>她说“那是不是联系不到你了”“没事反正我一直在”“我很闲”，会追问你约的是“新朋友还是旧朋友”；你说“我觉得你很好呀，至少我应该忘不掉”，主动约她出来，把邮箱留给她。可当关系要被命名时，你们用的词都是“朋友”。所以最准确的定位不是“情侣”，也不是“普通朋友”，而是<strong>“恋人未满的 S 级知己”</strong>。</p>
       </div>
       <div class="finding">
-        <h3>你更像“安全基地”，她更像“情绪雷达”</h3>
-        <p>她主动表达、主动关心、主动确认你还在不在；你负责记得、规划、提醒和兜底。这很互补，但也造成一个隐蔽的不对称：<strong>你掌握节奏（时间、学业、是否“闭关”），她掌握情绪浓度（更主动、更依赖）</strong>。你一句“可能最近不太行了”，在她那里会被放大很多倍。</p>
+        <h3>你掌握“是否在线”的开关，她掌握“情绪推进”的开关</h3>
+        <p>她主动表达、主动关心、主动确认你还在不在；你负责记得、规划、提醒和兜底。这很互补，但也造成一个隐蔽的不对称：<strong>你有没有手机、什么时候闭关，决定了节奏；她什么时候开启深聊、什么时候表达脆弱，决定了浓度</strong>。你一句“可能最近不太行了”，在她那里会被放大很多倍；而她每次“等一会才回”，也可能是晚自习、查寝或妈妈在旁边，不等于冷淡。</p>
       </div>
       <div class="finding">
         <h3>真正要处理的不是“喜不喜欢”，而是四件很现实的事</h3>
@@ -884,10 +906,197 @@
     </div>
   </section>
 
+  <!-- ================= 09 REREAD ================= -->
+  <section id="reread">
+    <div class="sec-head">
+      <span class="sec-num">09</span>
+      <h2>重新看懂：她为什么“等一会才回”</h2>
+      <span class="en">Reading The Gaps</span>
+    </div>
+    <p class="lead">上一版把“延迟”说轻了，只归到情绪和节奏。重新逐段看，她的慢回主要是<strong>场景限制 + 你们的作息错位</strong>，不是冷淡，也不等于你被放在低优先级。</p>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>1. 她的手机时间，是从晚自习和查寝里“偷”出来的</h3>
+        <p style="font-size:14.3px">她住宿、上晚自习、要查寝，手机并不是随时能拿。她自己说过：“我偷偷玩的”“我现在要去上晚自习了”“我现在刚刚上床”“我快到学校了都”；也和你说过“我妈刚刚给我叫走了”“我妈带我来的”。这些不是借口，是她真实的可用时间。</p>
+        <p style="font-size:14.3px">12/27 傍晚最典型：17:00 她发语音，17:42 你才回；17:58 她说要去晚自习；18:39 才补一句“我偷偷玩的”；19:10 你问“你不是在教室吗”，19:15 她说“教室冷”；直到 21:38 她才说“我现在刚刚上床”。中间那些“晚一会”，是她在教室和宿舍之间偷出来的几分钟。</p>
+      </div>
+      <div class="card">
+        <h3>2. 很多时候不是她慢，是你在忙、她在等</h3>
+        <p style="font-size:14.3px">12/26 14:57 你说“我要上课了”，她回“不好”，又发了两个表情，之后没有再打扰；直到 18:31 她才主动说“喉咙好痛，我感觉我感冒了”。22:27 她说不舒服，22:40 你才回“我刚刚手机被没收了”；她问了句“为什么”“那你现在是”，知道后也只回“知道了”，没有闹。</p>
+        <p style="font-size:14.3px">12/26 10:20 你发美食图，10:33 她回“困死我了”；12/27 16:19 她说“上学”，16:29 你回；17:00 她发语音，17:42 你才回；17:58 她说去晚自习，18:30 你才回。记录里能看到的长间隔，更多是你在上课、交手机，她在等。</p>
+      </div>
+    </div>
+
+    <div class="grid-3" style="margin-top:14px">
+      <div class="card">
+        <h3>3. 少数延迟，是她在“想清楚再回”</h3>
+        <p style="font-size:13.8px">她怕“她们嫌我烦”，也怕给你添麻烦（“你是不是作业很多呀”“你困了就睡吧”）。聊到父母吵架、自己不重要、你“闭关”这些重话题时，她需要时间组织语言，或者先把自己的情绪按下去。这种停顿不是疏远，是谨慎。</p>
+      </div>
+      <div class="card">
+        <h3>4. 她的身体和作息也在拖后腿</h3>
+        <p style="font-size:13.8px">12/26 22:27 她头晕、恶心、觉得自己发烧；12/27 09:32 她说“我说不了话了”；当天 21:38 已上床；她 6:50 就要起床。一个感冒、缺觉、手机还被收着的人，回得慢太正常了。</p>
+      </div>
+      <div class="card">
+        <h3>5. 真正该看的是“回应的形状”</h3>
+        <p style="font-size:13.8px">她回得晚，但常常一次回好几条，带表情、带解释、带追问；会引用你的话；会在你消失后重新出现（12/26 18:31、12/27 16:19 主动开启，12/28 06:40 接上你昨晚的话）。这不是“不想理你”的形状。</p>
+      </div>
+    </div>
+
+    <div class="callout">
+      <h4>把“晚回”翻译成四种可能</h4>
+      <p><strong>A. 场景限制（最常见）：</strong>晚自习、查寝、妈妈在旁边、在路上、在吃饭、在洗漱——回你的时候常常是“偷来的几分钟”。<br>
+      <strong>B. 作息错位（也很常见）：</strong>你上课/交手机，她等你；她晚自习/睡觉，你等她。你们的节奏本来就错开。<br>
+      <strong>C. 谨慎/体贴（少数）：</strong>怕自己话太多、怕打扰你、重话题需要想一想。<br>
+      <strong>D. 优先级低/兴趣下降（需要警惕，但目前证据不足）：</strong>如果她长期不回、只回“嗯/哦”、从不解释、不主动开启、不记得你的细节，才更接近这一种。她现在不是。</p>
+    </div>
+    <p class="chart-note">技术细节：QQ 只在间隔约 5 分钟以上才显示时间。你感觉的“等一会”，很多只是正常的 5–15 分钟场景切换；真正的“冷”是几小时、几天不回且不解释。不要用秒回衡量喜欢，用“回应质量 + 主动性 + 是否解释 + 是否记得”衡量。</p>
+  </section>
+
+  <!-- ================= 10 SPACE ================= -->
+  <section id="space">
+    <div class="sec-head">
+      <span class="sec-num">10</span>
+      <h2>QQ 空间仅 3 天可见，意味着什么</h2>
+      <span class="en">A Boundary, Not A Verdict</span>
+    </div>
+    <p class="lead">它不是“她对你设防”的证据。更可能的是：她是一个需要边界感的人，而你把一个“公开橱窗”的权限，误当成了“私人客厅”的邀请函。</p>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>它更可能是什么</h3>
+        <ul style="margin:0; padding-left:18px; font-size:14.3px; color:#3B362E">
+          <li><strong>一种全局隐私设置。</strong>“仅 3 天可见”是时间权限，不是“不让你看”；如果是针对你，更可能是“不让他看我的空间 / 仅自己可见”。</li>
+          <li><strong>她的自我保护习惯。</strong>她说过“我怕她们嫌我烦”“我倒是希望忘掉我就好了”“我存在感本来就不高”。这样的人，往往不希望旧动态被反复翻看。</li>
+          <li><strong>她未必常发空间。</strong>有些人把空间当树洞或旧相册，过一段时间就不想被看到；这跟“关系远近”无关。</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>更值得你看的“亲密信号”</h3>
+        <p style="font-size:14.3px">她已经在聊天里给你看了很多“实时的生活”：教室和座位、桌上的本子、吃的、宿舍、猫、画的画、天气冷的手、快递、感冒。空间是公开的旧档案，聊天才是她留给你的私人客厅。</p>
+        <div class="quote her"><span class="who">对比</span>“仅 3 天可见”说明她控制公开信息；“直接发给你教室和宿舍”说明她愿意让你进入当下。</div>
+      </div>
+    </div>
+
+    <div class="callout red">
+      <h4>不要做的三件事</h4>
+      <p><strong>不要问</strong>“为什么对我仅 3 天可见”“你是不是把我屏蔽了”——这会让她觉得你在监控她。<strong>不要查</strong>：不要用共同好友的号、不要翻截图、不要反复刷新。<strong>不要试探</strong>：不要故意设成“也仅 3 天可见”或发暗示说说来让她猜。</p>
+    </div>
+    <div class="callout">
+      <h4>你可以做的</h4>
+      <p>接受它，把注意力放回她主动发来的内容和你们的直接对话。如果她哪天主动开放或聊起空间，正常回应，不翻旧账、不追问“以前那条是什么”。你自己也可以整理自己的空间，保持干净、稳定，用边界换边界，而不是用权限博弈。</p>
+    </div>
+  </section>
+
+  <!-- ================= 11 FUTURES ================= -->
+  <section id="futures">
+    <div class="sec-head">
+      <span class="sec-num">11</span>
+      <h2>三种走向：最好、最坏、概率最大</h2>
+      <span class="en">Possible Futures</span>
+    </div>
+    <p class="lead">下面不是算命，是把“接下来最容易发生的几种结果”摊开。概率是我基于这段记录的主观粗估，只用来排序，不用来吓你或哄你。</p>
+
+    <div class="grid-2">
+      <div class="future likely">
+        <div class="future-head"><span class="chip mid">概率最大 · 约 45%</span><h3>长期“高浓度、未命名”的知己 / 暧昧</h3></div>
+        <p>你们继续是彼此最重要的人：平时被学业切碎，周末或深夜长聊；互相关心、偶尔像情侣，但不正式命名。你闭关她等，你回来她还在。</p>
+        <div class="cond"><b>为什么概率最大：</b>双方都已投入，但都留了“朋友”的安全垫；不同校、不同轨道、都还没准备好承担“恋爱”的时间与责任；她怕失去，你怕影响高考。</div>
+        <div class="cond"><b>风险：</b>拖太久会内耗——她不敢问，你不敢答；她渐渐收起主动，你渐渐习惯她的等待。</div>
+        <div class="cond"><b>你要做的：</b>不逼命名，但每月一次白天“校准”；给她可预期的联系；寒假尽量见一面，用现实相处而不是脑补推进。</div>
+      </div>
+      <div class="future best">
+        <div class="future-head"><span class="chip low">最好 · 约 30%</span><h3>双向落地：低调稳定的恋爱 / 准恋爱</h3></div>
+        <p>寒假见面相处舒服，彼此确认心意；不一定要高调官宣，但关系有明确的方向和边界。你们既能互相兜底，也能各自搞好学业。</p>
+        <div class="cond"><b>需要同时满足：</b>寒假见成面且不尴尬；你能给稳定而非间歇的联系；她身边有更多支持，不把你当唯一出口；你们都能承受学业与距离。</div>
+        <div class="cond"><b>早期信号：</b>她接受或主动提出具体见面；见面前后情绪稳定；愿意让你进入她的现实生活（朋友、学校、日常）；你忙的时候她能理解，而不是崩溃或冷战。</div>
+        <div class="cond"><b>你的动作：</b>先见再定义；白天、公共场所、短时；不急着表白；见面后 24 小时内给一个真诚、低压力反馈。</div>
+      </div>
+      <div class="future cool">
+        <div class="future-head"><span class="chip" style="background:#E6E9ED;color:#51606F">次可能 · 约 20%</span><h3>降温，慢慢退回普通朋友</h3></div>
+        <p>不是谁做错了，而是：你越来越忙且不预告；她几次主动没被接住；她身边有了新的支持；或长期只深夜聊、白天无交集。联系变少，最后变成节日问候。</p>
+        <div class="cond"><b>早期信号：</b>她不再主动开启话题；回复变短、不再解释为什么晚回；不再追问你的生活；你约见面总被推。</div>
+        <div class="cond"><b>你的动作：</b>发现后做一次直接但不质问的确认：“最近感觉我们联系少了，是我太忙让你觉得被冷落了吗？我想听听你的感受。”不要用冷处理或试探。</div>
+      </div>
+      <div class="future worst">
+        <div class="future-head"><span class="chip high">最坏 · 约 5%</span><h3>情绪失衡 / 伤害 / 安全与心理危机</h3></div>
+        <p>她越来越依赖，你越来越疲惫或回避；她反复确认“你还在不在”，自我价值感更低；或过早承诺后无法维持而分开；或带刀同学事件、她旧有的轻生念头、你的高压状态没有被大人接住。</p>
+        <div class="cond"><b>预警：</b>“只有你还理我”“你不回我我就……”；出现自伤/轻生表达；你开始害怕看消息；你为这段关系撒谎、违规、成绩或睡眠明显下滑。</div>
+        <div class="cond"><b>你的动作：</b>立刻把她的父母/班主任/心理老师拉进来，必要时 12355 / 110 / 120；你也要找可信任的成年人聊；不用恋爱承诺止痛；不独自扛。</div>
+      </div>
+    </div>
+
+    <div class="callout red">
+      <h4>未来 6 个月的关键分叉点</h4>
+      <p><strong>① 寒假能不能见到面</strong>（见成 → 升级概率上升；一直拖 → 未命名延续或降温）；<strong>② 你闭关时是否能给出可预期的联系</strong>（能 → 她安心；不能 → 她几次落空后收起主动）；<strong>③ 她遇到危险/低谷时是否引入成年人</strong>（这决定“最坏”会不会发生）；<strong>④ 你们能不能在白天平和地谈一次“我们这样舒服吗”</strong>。</p>
+    </div>
+    <p class="chart-note">概率为主观排序，四舍五入到整十/半成；现实会因为一次见面、一次考试、一次家庭变故完全改写。它的用处是帮你判断该把力气花在哪个分叉点上。</p>
+  </section>
+
+  <!-- ================= 12 ACTIONS ================= -->
+  <section id="actions">
+    <div class="sec-head">
+      <span class="sec-num">12</span>
+      <h2>行动优化：接下来具体怎么做</h2>
+      <span class="en">Optimized Plan</span>
+    </div>
+    <p class="lead">上一版给了原则；这一版给“怎么做、什么时候做、遇到情况怎么回”。</p>
+
+    <div class="advice">
+      <div class="adv">
+        <h3>把“可预期”做成制度，而不是心情</h3>
+        <p>她真正需要的不是“你秒回”，而是“知道什么时候能等到你”。</p>
+        <div class="how"><b>具体做法：</b>给她一个固定窗口，例如“每周六晚 9 点我上线 20 分钟；邮件每两三天看一次；周一到周五基本不在线”。离开前说“我去上课/交手机，X 点回来”，回来后先回她上次说的事，而不是只聊新的。</div>
+      </div>
+      <div class="adv">
+        <h3>她晚回时：不催、不测、不阴阳；你晚回时：先说明、再回访</h3>
+        <p>她已经很少因为你晚回而闹，你也不要把她的晚回解读成冷淡。</p>
+        <div class="how"><b>她晚回：</b>“不急，你忙完再说。刚你说到……”<br><b>你晚回：</b>“刚在上课/手机被收，现在才回你。你之前说的那件事后来怎么样了？”</div>
+      </div>
+      <div class="adv">
+        <h3>寒假见面：把“有空出来”变成两个具体选项</h3>
+        <p>“寒假？行呀”已经是很明确的绿灯；现在缺的是可执行方案，而不是更多试探。</p>
+        <div class="how"><b>模板：</b>“寒假我想约你出来一次：A 方案是 X 月 X 日下午 2 点，在 XX，逛 2 小时左右；B 方案是 X 月 X 日。你选方便的，或者告诉我你方便的时间。”<b>加分项：</b>白天、公共场所、2–3 小时、交通方便、提前告知父母/同学；不安排昂贵或过于“约会感”的项目；见面不逼定义，结束后发一句“今天很开心，谢谢你出来”。</div>
+      </div>
+      <div class="adv">
+        <h3>每月一次“关系校准”，不逼命名</h3>
+        <p>把“我们到底什么关系”换成“我们这样相处你舒不舒服”。前者是逼答案，后者是给空间。</p>
+        <div class="how"><b>三问：</b>① 最近我们这样联系，你觉得舒服吗？② 有什么你希望我多做一点/少做一点的？③ 有没有什么你想一起做的事？<br><b>时间：</b>白天或傍晚，别在凌晨一点。她若不想聊，就说“没关系，你想聊的时候我在”。</div>
+      </div>
+      <div class="adv">
+        <h3>把“支持网”扩大，别做彼此唯一的房间</h3>
+        <p>她需要不止一个你，你也需要不止一个她。</p>
+        <div class="how"><b>做法：</b>鼓励她把烦恼告诉室友、班主任、心理老师或可信任的长辈；你也找自己的朋友/成年人分担。你们可以继续做彼此最重要的树洞，但不要做唯一的出口。</div>
+      </div>
+      <div class="adv">
+        <h3>安全与心理：这两件事不要独自处理</h3>
+        <p>带刀同学不是普通冲突；她提过的轻生念头和你提过的初一体验，也不是靠“我陪着你”就能兜住的。</p>
+        <div class="how"><b>做法：</b>尽快让她告诉父母并找班主任/年级主任/宿管，要求换座位、结伴、记录、必要时 110；如果她出现自伤/轻生表达，立刻告诉可信任的成年人，必要时 12355/120。你的压力也要找学校心理老师或父母聊。</div>
+      </div>
+      <div class="adv">
+        <h3>如果她变冷 / 如果她拒绝 / 如果你决定表白</h3>
+        <p>三种情况都别用“连发、试探、冷暴力”处理。</p>
+        <div class="how"><b>她变冷：</b>一次温和确认 + 给空间：“感觉你最近有点累/忙，我就不打扰了；你需要我的时候我在。”然后去过好自己的生活。<br><b>被拒绝：</b>“谢谢你告诉我，我尊重你。我们还是朋友，我会给你空间。”不纠缠、不撤回关心、不四处说。<br><b>你表白：</b>选白天、见面后、考试前不改；说完就停，把选择权给她。</div>
+      </div>
+    </div>
+
+    <h3 class="serif" style="font-size:21px;margin:28px 0 10px">接下来三周，只做这些</h3>
+    <div class="three">
+      <div class="card"><h3>本周</h3><p>把带刀同学的事确认告诉父母+老师；把邮箱测通；设 23:30 晚安线；不提空间、不测试她。</p></div>
+      <div class="card"><h3>两周内</h3><p>给出两个寒假见面的具体选项；观察她是否接、是否主动提替代时间；做一次白天的关系校准。</p></div>
+      <div class="card"><h3>寒假前</h3><p>确认闭关期间的联系窗口；见面成行就轻松相处、不逼定义；没成行就降低期待，保持稳定小联系。</p></div>
+    </div>
+
+    <div class="callout">
+      <h4>2–4 周观察清单（用行为判断，不用脑补）</h4>
+      <p><strong>绿灯：</strong>她仍主动开启新话题；会解释为什么晚回；记得你的考试/睡眠；愿意接或提具体见面；愿意让你进入现实生活。<br><strong>黄灯：</strong>只在她需要情绪安慰时找你；从不问你的生活；总推见面但不说替代时间；回复持续变短。<br><strong>红灯：</strong>明确拒绝/消失；用自伤或“只有你”施压；你开始害怕看消息、撒谎、成绩或睡眠明显下滑。出现红灯，先找成年人，不要硬扛。</p>
+    </div>
+  </section>
+
   <!-- ================= APPENDIX ================= -->
   <section id="appendix">
     <div class="sec-head">
-      <span class="sec-num">09</span>
+      <span class="sec-num">13</span>
       <h2>方法与隐私</h2>
       <span class="en">Notes & Limits</span>
     </div>
@@ -897,11 +1106,13 @@
         <li>17 张长截图，时间范围 2026.12.09 – 2026.12.28；共识别 1,309 条消息（橙子 803 条 / 你 506 条），其中文字 997 条、图片/表情/emoji 312 条。</li>
         <li>另有 2 张平台页面截图：成为好友 598 天、密友值 2,548 分、幸运字符“minded”、互动标识 2/27、未绑定专属关系。</li>
         <li>消息通过 OCR 识别并按头像/气泡位置归属；引用关系、语音转文字、时间戳均做了归一化；明显错字按上下文校正，未改变语义。</li>
+        <li>V2 修订基于同一份记录重新逐段核对，新增对回复间隔、场景时间线与 QQ 空间权限的解读；没有新增聊天截图。</li>
       </ul>
       <h3>局限</h3>
       <ul>
         <li>样本只覆盖近几周，可能遗漏更早的聊天与线下相处；5 条语音未能识别；图片/表情仅按发送次数统计，未分析具体内容。</li>
-        <li>“轮次”“深夜占比”“每条字数”为近似统计；时间精确到分钟；关系分数是主观评估，不构成心理或医疗诊断。</li>
+        <li>“轮次”“深夜占比”“每条字数”为近似统计；时间精确到分钟；QQ 只在间隔约 5 分钟以上显示时间，因此无法精确计算“几分钟后回”，对慢回的归因是基于上下文的推断，不是证据。</li>
+        <li>“最好 / 最坏 / 概率最大”的百分比是主观粗估，仅用于排序，不是精算或预言；关系分数是主观评估，不构成心理或医疗诊断。</li>
         <li>聊天记录无法替代真实相处。一个人怎么发消息，和他/她在现实里怎么对你，可能一致，也可能不同。</li>
       </ul>
       <h3>隐私</h3>
@@ -914,7 +1125,7 @@
 
   <footer>
     <span>RELATIONSHIP DOSSIER · QQ-2026-1228</span>
-    <span>Generated 2026.12.28 · For private reference only</span>
+    <span>Generated 2026.12.28 · Revised 2026.12.28 (V2) · For private reference only</span>
   </footer>
 </main>
 
